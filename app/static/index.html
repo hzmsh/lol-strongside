@@ -43,12 +43,34 @@
       gap: 10px;
       margin-bottom: 14px;
     }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
     .logo {
       font-weight: 900;
       font-size: 15px;
       color: var(--gold);
       letter-spacing: 0.8px;
     }
+    .watch-dot {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #4ade80;
+    }
+    .watch-dot.on { display: inline-flex; }
+    .watch-dot::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+    }
+
     .controls {
       display: flex;
       flex-wrap: wrap;
@@ -91,11 +113,6 @@
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-gold { background: var(--gold); color: #0a0e16; border-color: transparent; }
     .btn-gold:hover { filter: brightness(1.07); }
-    .btn-watch.active {
-      background: rgba(34, 197, 94, 0.15);
-      color: #4ade80;
-      border-color: rgba(74, 222, 128, 0.45);
-    }
 
     .toast {
       margin-bottom: 12px;
@@ -111,17 +128,20 @@
     .toast.good { background: rgba(34, 197, 94, 0.14); color: #bbf7d0; }
     .toast.info { background: rgba(56, 189, 248, 0.12); color: #bae6fd; }
 
-    /* Empty */
+    /* Ultra-clean Empty State */
     .empty {
       background: var(--panel);
-      border: 1px dashed var(--border);
+      border: 1px solid var(--border);
       border-radius: var(--r);
-      padding: 46px 20px;
+      padding: 36px 20px;
       text-align: center;
-      margin-top: 24px;
+      margin-top: 20px;
     }
-    .empty h2 { font-size: 18px; color: var(--gold); margin-bottom: 8px; }
-    .empty p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .empty-msg {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
     .empty .actions { display: flex; justify-content: center; gap: 10px; }
 
     /* Main Brief */
@@ -165,7 +185,7 @@
     .intel-label.muted { background: rgba(132, 150, 181, 0.14); color: var(--muted); }
     .intel-text { color: var(--text); font-weight: 600; }
 
-    /* Block 2: Assist vs Block */
+    /* Block 2: Our Side vs Their Side */
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -186,9 +206,6 @@
       font-size: 13.5px;
       font-weight: 800;
       margin-bottom: 11px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
     .box.ally .box-head strong { color: var(--ally); }
     .box.enemy .box-head strong { color: #fb7185; }
@@ -246,33 +263,16 @@
       font-weight: 900;
       flex-shrink: 0;
     }
-    .tier.sm {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      font-size: 12.5px;
-    }
+    .tier.sm { width: 24px; height: 24px; border-radius: 6px; font-size: 12.5px; }
     .tier-S {
       background: linear-gradient(135deg, rgba(226, 189, 107, 0.3), rgba(245, 158, 11, 0.2));
       color: #fde08d;
       border: 1px solid rgba(226, 189, 107, 0.7);
       box-shadow: 0 0 14px rgba(226, 189, 107, 0.22);
     }
-    .tier-A {
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-    }
-    .tier-B {
-      background: rgba(132, 150, 181, 0.14);
-      color: #cbd5e1;
-      border: 1px solid rgba(132, 150, 181, 0.35);
-    }
-    .tier-C {
-      background: rgba(244, 63, 94, 0.16);
-      color: #fda4af;
-      border: 1px solid rgba(244, 63, 94, 0.4);
-    }
+    .tier-A { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .tier-B { background: rgba(132, 150, 181, 0.14); color: #cbd5e1; border: 1px solid rgba(132, 150, 181, 0.35); }
+    .tier-C { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
 
     /* Legend & Details */
     .legend {
@@ -299,8 +299,6 @@
       font-weight: 700;
       color: var(--muted);
       list-style: none;
-      display: flex;
-      justify-content: space-between;
     }
     summary::-webkit-details-marker { display: none; }
     details[open] summary { margin-bottom: 12px; color: var(--text); }
@@ -335,7 +333,7 @@
     .modal h3 { font-size: 16px; color: var(--gold); margin-bottom: 12px; }
     .field { margin-bottom: 11px; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .field input, .field select {
+    .field input[type="text"], .field input[type="password"], .field input[type="number"], .field select {
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
@@ -344,6 +342,19 @@
       color: var(--text);
       font-size: 13px;
     }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #0a0e16;
+      border: 1px solid var(--border);
+      margin-bottom: 11px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toggle-row input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
     .row-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
     .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
     .m-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
@@ -353,14 +364,16 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div class="logo">LOL-STRONGSIDE</div>
+      <div class="brand">
+        <span class="logo">LOL-STRONGSIDE</span>
+        <span id="watchDot" class="watch-dot">自动扫描中</span>
+      </div>
       <div class="controls">
         <div class="seg">
           <button id="btnJg" class="active" onclick="setRole('jungle')">打野</button>
           <button id="btnSup" onclick="setRole('support')">辅助</button>
         </div>
-        <button id="btnScan" class="btn btn-gold" onclick="scanLive()">扫描对局</button>
-        <button id="btnWatch" class="btn btn-watch" onclick="toggleWatch()">自动监听：关</button>
+        <button id="btnScan" class="btn btn-gold" onclick="scanLive()">扫描</button>
         <button class="btn" onclick="runDemo()">演示</button>
         <button class="btn" onclick="openSettings()">设置</button>
       </div>
@@ -369,11 +382,10 @@
     <div id="toast" class="toast"></div>
 
     <section id="empty" class="empty">
-      <h2>3 秒看清：双排 · 突破口 · 帮谁 · 盯谁</h2>
-      <p>100% 官方 API，不碰客户端。先点「演示」体验，或点「设置」填入美服账号与 API Key。</p>
+      <div id="emptyMsg" class="empty-msg">等待进入加载界面…</div>
       <div class="actions">
-        <button class="btn btn-gold" onclick="runDemo()">演示</button>
-        <button class="btn" onclick="openSettings()">设置</button>
+        <button id="emptyPrimary" class="btn btn-gold" onclick="openSettings()">设置</button>
+        <button class="btn" onclick="runDemo()">演示</button>
       </div>
     </section>
 
@@ -396,18 +408,16 @@
       </section>
 
       <div class="legend">
-        <span>评级：<strong>S</strong> 绝对大腿/代练 · <strong>A</strong> 强/靠谱 · <strong>B</strong> 正常 · <strong>C</strong> 状态差/易崩</span>
+        <span><strong>S</strong> 绝对大腿 · <strong>A</strong> 强 · <strong>B</strong> 正常 · <strong>C</strong> 较差</span>
         <span id="metaTiny"></span>
       </div>
 
       <!-- 3. Collapsed 10-Player Table -->
       <details>
-        <summary>
-          <span>▸ 展开 10 人评级与详细数据</span>
-        </summary>
+        <summary>▸ 展开 10 人评级与数据</summary>
         <div class="grid-2" style="margin-bottom:0;">
           <div>
-            <div style="font-size:12px;font-weight:700;color:var(--ally);margin-bottom:6px;">己方</div>
+            <div style="font-size:12px;font-weight:700;color:var(--ally);margin-bottom:6px;">我方</div>
             <table>
               <thead><tr><th>评级</th><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th></tr></thead>
               <tbody id="allyTable"></tbody>
@@ -428,7 +438,7 @@
   <!-- Settings Modal -->
   <div id="modal" class="backdrop" onclick="if(event.target===this) closeSettings()">
     <div class="modal">
-      <h3>⚙️ 账号与 API Key</h3>
+      <h3>⚙️ 设置</h3>
       <div class="field">
         <label>Riot API Key（<a href="https://developer.riotgames.com/" target="_blank">免费获取</a>）</label>
         <input id="inKey" type="password" placeholder="RGAPI-...（留空保持不变）" />
@@ -454,7 +464,11 @@
           <input id="inMatches" type="number" min="3" max="10" value="7" />
         </div>
       </div>
-      <div class="hint">仅存本地 .env，不会上传 GitHub。</div>
+      <label class="toggle-row">
+        <span>进入加载界面自动扫描（每 12 秒检测）</span>
+        <input id="inAutoScan" type="checkbox" checked />
+      </label>
+      <div class="hint">配置仅存本地 .env，不会上传 GitHub。</div>
       <div class="m-actions">
         <button class="btn" onclick="clearCache()">清缓存</button>
         <button class="btn" onclick="closeSettings()">取消</button>
@@ -468,8 +482,14 @@
     let mode = null;
     let watchTimer = null;
     let lastGameId = null;
+    let cfgCache = null;
 
     const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+    function isAutoScanEnabled() {
+      const saved = localStorage.getItem("strongside_auto_scan");
+      return saved === null ? true : saved === "true";
+    }
 
     function showToast(msg, tone = "info") {
       const el = document.getElementById("toast");
@@ -490,8 +510,36 @@
       } catch (e) {}
     }
 
+    function syncAutoWatch() {
+      if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+      const ready = cfgCache && cfgCache.has_api_key && cfgCache.riot_game_name && cfgCache.riot_tag_line;
+      const shouldWatch = ready && isAutoScanEnabled();
+
+      document.getElementById("watchDot").classList.toggle("on", Boolean(shouldWatch));
+
+      const msgEl = document.getElementById("emptyMsg");
+      const btnEl = document.getElementById("emptyPrimary");
+      if (ready) {
+        msgEl.textContent = shouldWatch
+          ? `已就绪（${cfgCache.riot_game_name}#${cfgCache.riot_tag_line}），进入加载界面会自动扫描…`
+          : `已就绪（${cfgCache.riot_game_name}#${cfgCache.riot_tag_line}），进入加载界面后点「扫描」即可`;
+        btnEl.textContent = "扫描";
+        btnEl.onclick = scanLive;
+      } else {
+        msgEl.textContent = "尚未配置 Riot API Key 与美服账号";
+        btnEl.textContent = "去设置";
+        btnEl.onclick = openSettings;
+      }
+
+      if (shouldWatch) {
+        pollOnce();
+        watchTimer = setInterval(pollOnce, 12000);
+      }
+    }
+
     async function loadConfig() {
       const cfg = await (await fetch("/api/config")).json();
+      cfgCache = cfg;
       role = cfg.default_role || "jungle";
       updateRoleUI();
       document.getElementById("inPlat").innerHTML = Object.entries(cfg.platforms)
@@ -499,7 +547,9 @@
       document.getElementById("inName").value = cfg.riot_game_name || "";
       document.getElementById("inTag").value = cfg.riot_tag_line || "NA1";
       document.getElementById("inMatches").value = cfg.matches_per_player || 7;
+      document.getElementById("inAutoScan").checked = isAutoScanEnabled();
       document.getElementById("keyHint").textContent = cfg.has_api_key ? `已保存：${cfg.masked_api_key}` : "尚未配置";
+      syncAutoWatch();
     }
 
     function updateRoleUI() {
@@ -514,10 +564,15 @@
       else if (mode === "live") await scanLive();
     }
 
-    function openSettings() { document.getElementById("inKey").value = ""; document.getElementById("modal").classList.add("show"); }
+    function openSettings() {
+      document.getElementById("inKey").value = "";
+      document.getElementById("inAutoScan").checked = isAutoScanEnabled();
+      document.getElementById("modal").classList.add("show");
+    }
     function closeSettings() { document.getElementById("modal").classList.remove("show"); }
 
     async function saveSettings() {
+      localStorage.setItem("strongside_auto_scan", String(document.getElementById("inAutoScan").checked));
       const res = await fetch("/api/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -533,7 +588,7 @@
       if (res.ok) {
         await loadConfig();
         closeSettings();
-        showToast("配置已保存。", "good");
+        showToast("已保存。", "good");
       }
     }
 
@@ -562,29 +617,22 @@
         render(data);
         playChime();
       } finally {
-        btn.disabled = false; btn.textContent = "扫描对局";
+        btn.disabled = false; btn.textContent = "扫描";
       }
-    }
-
-    function toggleWatch() {
-      const btn = document.getElementById("btnWatch");
-      if (watchTimer) {
-        clearInterval(watchTimer); watchTimer = null;
-        btn.classList.remove("active"); btn.textContent = "自动监听：关";
-        hideToast();
-        return;
-      }
-      btn.classList.add("active"); btn.textContent = "自动监听：开";
-      showToast("自动监听中（进入加载界面自动扫描）", "good");
-      pollOnce();
-      watchTimer = setInterval(pollOnce, 12000);
     }
 
     async function pollOnce() {
       try {
         const res = await fetch("/api/watch/check");
         const data = await res.json();
-        if (!res.ok) { showToast(data.detail || "监听出错", "error"); toggleWatch(); return; }
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            showToast(data.detail || "API Key 已过期，请在设置中更新。", "error");
+            if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+            document.getElementById("watchDot").classList.remove("on");
+          }
+          return;
+        }
         if (data.in_game && data.game_id && data.game_id !== lastGameId) {
           lastGameId = data.game_id;
           await scanLive();
