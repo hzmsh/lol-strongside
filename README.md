@@ -1,40 +1,46 @@
 # LOL-STRONGSIDE
 
-美服/外服英雄联盟**战前决策看板**（专为打野 & 辅助设计）。加载界面 ~10 秒出结果，帮你在开局前快速判断：
+**English** | [简体中文](./README.zh-CN.md)
 
-- **帮谁：** 找出己方最值得倾斜资源 / 团战保护的 **1–2 位核心**
-- **盯谁：** 找出敌方团战威胁最大、最需限制的 **1–2 位核心**
-- **抓哪路：** 排好上 / 中 / 下前期 Gank 或游走优先级，并预警敌方**双排反蹲**与**红温连败**
+A lightweight, **100% Riot-API-compliant** pre-game tactical dashboard for **Jungle** and **Support** players. Scans your live loading screen in ~10 seconds and surfaces only what matters:
 
-> **100% 账号安全：** 仅只读调用拳头官方公开 REST API，不碰游戏客户端、内存或 Vanguard。
+- **Duos & Weak Links:** Detects premade duos (both teams), losing-streak tilt, autofills, first-time champions, and missing Flash.
+- **Our Side vs. Their Side:** Highlights the top **1–2 allies** to play around and top **1–2 enemies** to shut down in teamfights.
+- **Lane Priority:** Clean `TOP / MID / BOT` gank or roam order.
+
+> **Zero ban risk:** Read-only official Riot REST API (`spectator-v5`, `league-v4`, `champion-mastery-v4`, `match-v5`). Never touches the League client, memory, or Vanguard.
 
 ---
 
-## 快速使用（Windows）
+## Tier Grading (`S / A / B / C`)
 
-1. **安装依赖（Python 3.10+）**
+| Tier | Meaning |
+| :---: | :--- |
+| **S** | **Absolute Smurf / Hard Carry** — High win rate + strong lane/damage gap + hot streak or OTP |
+| **A** | **Good** — Reliable strong performer with positive matchup metrics |
+| **B** | **Normal** — Average performance for current elo |
+| **C** | **Bad** — Struggling, tilted, autofilled, or low-mastery liability |
+
+*Under the hood:* Within-match lane-opponent differentials (gold/dmg/CS/vision/deaths vs. direct opponent), Empirical Bayes win-rate shrinkage, exponential time decay (36h half-life), and champion/role mastery scoring.
+
+---
+
+## Quick Start (Windows)
+
+1. **Install dependencies (Python 3.10+)**
    ```bash
    git clone https://github.com/hzmsh/lol-strongside.git
    cd lol-strongside
    pip install -r requirements.txt
    ```
-2. **启动看板**
-   双击 `start.bat`（或运行 `python main.py`），浏览器会自动打开 `http://127.0.0.1:8765`。
-   *可先点页面上的「演示」体验效果。*
-3. **填入 Riot API Key 与账号**
-   - 前往 [developer.riotgames.com](https://developer.riotgames.com/) 登录并复制免费的 API Key。
-   - 在网页右上角点「设置」，填入 API Key 和你的 Riot ID（如 `Name` + `NA1`）保存即可（仅存本地 `.env`，不会上传 GitHub）。
-   - 排队前打开「自动监听」，进入加载界面会自动扫描并响提示音。
+2. **Launch dashboard**
+   Double-click `start.bat` (or run `python main.py`). Your browser opens `http://127.0.0.1:8765` (supports **EN / 中文** toggle).
+   *Click **Demo** to preview immediately.*
+3. **Connect your Riot API Key & Riot ID**
+   - Sign in at [developer.riotgames.com](https://developer.riotgames.com/) and copy a free API key.
+   - Open **Settings** on the dashboard, enter your API key and Riot ID (e.g., `GameName` + `NA1`), and save (stored only in local `.env`, gitignored).
+   - **Auto-scan is enabled by default**—once you enter a loading screen, the dashboard updates automatically.
 
 ---
 
-## 评分逻辑简述
-
-相比简单加减分，本工具基于近期单双排对局计算：
-- **同局对位差：** 经济、伤害、补刀、视野与阵亡均与同局对位英雄做差，消除分路和时长偏差。
-- **贝叶斯胜率平滑 + 指数时间衰减：** 防小样本虚高，重点反映近期状态与连胜/连败。
-- **本命与补位检测：** 结合当前英雄熟练度与近期分路，自动标出绝活哥、补位、练英雄及无闪现目标。
-
----
-
-*免责声明：本项目为个人开源工具，与 Riot Games 无关，仅以只读方式调用官方公开 API。*
+*Disclaimer: `lol-strongside` is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games.*

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,7 +22,7 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -88,7 +88,7 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 6px;
       font-size: 12.5px;
       font-weight: 700;
@@ -128,7 +128,7 @@
     .toast.good { background: rgba(34, 197, 94, 0.14); color: #bbf7d0; }
     .toast.info { background: rgba(56, 189, 248, 0.12); color: #bae6fd; }
 
-    /* Ultra-clean Empty State */
+    /* Empty State */
     .empty {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -148,7 +148,7 @@
     .brief { display: none; }
     .brief.show { display: block; }
 
-    /* Block 1: Bullet Intel List */
+    /* Block 1: Bullet Intel */
     .intel-box {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -175,7 +175,7 @@
       font-weight: 800;
       padding: 2px 8px;
       border-radius: 6px;
-      min-width: 78px;
+      min-width: 86px;
       text-align: center;
     }
     .intel-label.warn { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
@@ -357,7 +357,8 @@
     .toggle-row input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
     .row-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
     .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
-    .m-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .m-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; }
+    .m-actions-r { display: flex; gap: 8px; }
     a { color: var(--ally); text-decoration: none; }
   </style>
 </head>
@@ -366,67 +367,67 @@
     <header class="topbar">
       <div class="brand">
         <span class="logo">LOL-STRONGSIDE</span>
-        <span id="watchDot" class="watch-dot">自动扫描中</span>
+        <span id="watchDot" class="watch-dot"></span>
       </div>
       <div class="controls">
         <div class="seg">
-          <button id="btnJg" class="active" onclick="setRole('jungle')">打野</button>
-          <button id="btnSup" onclick="setRole('support')">辅助</button>
+          <button id="btnJg" class="active" onclick="setRole('jungle')"></button>
+          <button id="btnSup" onclick="setRole('support')"></button>
         </div>
-        <button id="btnScan" class="btn btn-gold" onclick="scanLive()">扫描</button>
-        <button class="btn" onclick="runDemo()">演示</button>
-        <button class="btn" onclick="openSettings()">设置</button>
+        <div class="seg">
+          <button id="btnEn" class="active" onclick="setLang('en')">EN</button>
+          <button id="btnZh" onclick="setLang('zh')">中文</button>
+        </div>
+        <button id="btnDemo" class="btn" onclick="runDemo()"></button>
+        <button id="btnSettings" class="btn" onclick="openSettings()"></button>
       </div>
     </header>
 
     <div id="toast" class="toast"></div>
 
     <section id="empty" class="empty">
-      <div id="emptyMsg" class="empty-msg">等待进入加载界面…</div>
+      <div id="emptyMsg" class="empty-msg"></div>
       <div class="actions">
-        <button id="emptyPrimary" class="btn btn-gold" onclick="openSettings()">设置</button>
-        <button class="btn" onclick="runDemo()">演示</button>
+        <button id="emptyPrimary" class="btn btn-gold"></button>
+        <button id="emptyDemo" class="btn" onclick="runDemo()"></button>
       </div>
     </section>
 
     <main id="brief" class="brief">
-      <!-- 1. Concise Bullet Intel -->
       <section class="intel-box">
         <ul class="intel-list" id="intelList"></ul>
       </section>
 
-      <!-- 2. Our Side vs Their Side -->
       <section class="grid-2">
         <div class="box ally">
-          <div class="box-head"><span><strong>我方</strong></span></div>
+          <div class="box-head"><span><strong id="headAlly"></strong></span></div>
           <div id="allyList"></div>
         </div>
         <div class="box enemy">
-          <div class="box-head"><span><strong>敌方</strong></span></div>
+          <div class="box-head"><span><strong id="headEnemy"></strong></span></div>
           <div id="enemyList"></div>
         </div>
       </section>
 
       <div class="legend">
-        <span><strong>S</strong> 绝对大腿 · <strong>A</strong> 强 · <strong>B</strong> 正常 · <strong>C</strong> 较差</span>
+        <span id="legendText"></span>
         <span id="metaTiny"></span>
       </div>
 
-      <!-- 3. Collapsed 10-Player Table -->
       <details>
-        <summary>▸ 展开 10 人评级与数据</summary>
+        <summary id="rosterSummary"></summary>
         <div class="grid-2" style="margin-bottom:0;">
           <div>
-            <div style="font-size:12px;font-weight:700;color:var(--ally);margin-bottom:6px;">我方</div>
+            <div id="tblHeadAlly" style="font-size:12px;font-weight:700;color:var(--ally);margin-bottom:6px;"></div>
             <table>
-              <thead><tr><th>评级</th><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th></tr></thead>
+              <thead><tr id="tblColsAlly"></tr></thead>
               <tbody id="allyTable"></tbody>
             </table>
           </div>
           <div>
-            <div style="font-size:12px;font-weight:700;color:#fb7185;margin-bottom:6px;">敌方</div>
+            <div id="tblHeadEnemy" style="font-size:12px;font-weight:700;color:#fb7185;margin-bottom:6px;"></div>
             <table>
-              <thead><tr><th>评级</th><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th></tr></thead>
+              <thead><tr id="tblColsEnemy"></tr></thead>
               <tbody id="enemyTable"></tbody>
             </table>
           </div>
@@ -438,63 +439,205 @@
   <!-- Settings Modal -->
   <div id="modal" class="backdrop" onclick="if(event.target===this) closeSettings()">
     <div class="modal">
-      <h3>⚙️ 设置</h3>
+      <h3 id="mTitle"></h3>
       <div class="field">
-        <label>Riot API Key（<a href="https://developer.riotgames.com/" target="_blank">免费获取</a>）</label>
-        <input id="inKey" type="password" placeholder="RGAPI-...（留空保持不变）" />
+        <label id="lblKey"></label>
+        <input id="inKey" type="password" />
         <div id="keyHint" class="hint"></div>
       </div>
       <div class="row-2">
         <div class="field">
-          <label>游戏名（# 前）</label>
+          <label id="lblName"></label>
           <input id="inName" type="text" placeholder="GameName" />
         </div>
         <div class="field">
-          <label>标签（# 后）</label>
+          <label id="lblTag"></label>
           <input id="inTag" type="text" placeholder="NA1" />
         </div>
       </div>
       <div class="row-2">
         <div class="field">
-          <label>服务器</label>
+          <label id="lblPlat"></label>
           <select id="inPlat"></select>
         </div>
         <div class="field">
-          <label>分析场数</label>
+          <label id="lblMatches"></label>
           <input id="inMatches" type="number" min="3" max="10" value="7" />
         </div>
       </div>
       <label class="toggle-row">
-        <span>进入加载界面自动扫描（每 12 秒检测）</span>
+        <span id="lblAutoScan"></span>
         <input id="inAutoScan" type="checkbox" checked />
       </label>
-      <div class="hint">配置仅存本地 .env，不会上传 GitHub。</div>
+      <div id="lblPrivacy" class="hint"></div>
       <div class="m-actions">
-        <button class="btn" onclick="clearCache()">清缓存</button>
-        <button class="btn" onclick="closeSettings()">取消</button>
-        <button class="btn btn-gold" onclick="saveSettings()">保存</button>
+        <div style="display:flex;gap:6px;">
+          <button id="btnManualScan" class="btn" onclick="manualScanFromModal()"></button>
+          <button id="btnClear" class="btn" onclick="clearCache()"></button>
+        </div>
+        <div class="m-actions-r">
+          <button id="btnCancel" class="btn" onclick="closeSettings()"></button>
+          <button id="btnSave" class="btn btn-gold" onclick="saveSettings()"></button>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
+    const I18N = {
+      en: {
+        jg: "JG", sup: "SUP", demo: "Demo", settings: "Settings",
+        autoActive: "Auto-scan",
+        ourSide: "Our Side", theirSide: "Their Side",
+        legend: "<strong>S</strong> Smurf · <strong>A</strong> Good · <strong>B</strong> Normal · <strong>C</strong> Bad",
+        rosterSummary: "▸ All 10 players",
+        cols: ["Tier", "Champ", "WR", "Recent", "G/D Diff"],
+        mTitle: "Settings",
+        lblKey: 'Riot API Key (<a href="https://developer.riotgames.com/" target="_blank">Get free key</a>)',
+        keyPh: "RGAPI-... (leave blank to keep current)",
+        keySaved: (k) => `Saved: ${k}`,
+        keyMissing: "Not configured",
+        lblName: "Game Name (before #)",
+        lblTag: "Tag (after #)",
+        lblPlat: "Server",
+        lblMatches: "Ranked games / player",
+        lblAutoScan: "Auto-scan on loading screen (12s)",
+        lblPrivacy: "Saved locally in .env only (gitignored).",
+        manualScan: "Scan Now", scanning: "Scanning...", clear: "Clear Cache", cancel: "Cancel", save: "Save",
+        emptyUnset: "Set your Riot API Key & Riot ID to start.",
+        emptyWait: (id) => `Ready (${id}) — waiting for loading screen…`,
+        emptyManual: (id) => `Ready (${id}) — auto-scan is off.`,
+        openSettings: "Open Settings", scanNow: "Scan Now",
+        savedToast: "Settings saved.", clearedToast: "Cache cleared.",
+        keyExpiredToast: "API key expired or invalid. Update it in Settings.",
+        scanFail: "Scan failed.",
+        demoMeta: "Demo",
+        liveMeta: (m) => `${m.platform} · ${m.elapsed_sec}s · ${m.api_requests} API`,
+        lblDuos: "Duos", lblWeak: "Weak Links", lblRisk: "Ally Risks", lblGank: "Gank Order", lblRoam: "Roam Order",
+        noneDuos: "No premade duos detected",
+        enemySide: "Enemy", allySide: "Ally",
+        wr: (v) => `${v}% WR`, winS: (n) => `${n}W`, lossS: (n) => `${n}L`,
+        otp: "OTP", autofill: "Autofill", firstTime: "1st-time", duo: "Duo", noFlash: "No Flash", lowC: "C-tier",
+        me: "Me", scoreTip: (s) => `Score: ${s}`,
+        botLabel: (c, g) => `BOT ${c}(${g})`, roamPrefix: "Roam",
+        roles: { TOP: "TOP", JUNGLE: "JG", MIDDLE: "MID", BOTTOM: "ADC", UTILITY: "SUP" },
+        lanes: { TOP: "TOP", MIDDLE: "MID", BOTTOM: "BOT" },
+      },
+      zh: {
+        jg: "打野", sup: "辅助", demo: "演示", settings: "设置",
+        autoActive: "自动扫描中",
+        ourSide: "我方", theirSide: "敌方",
+        legend: "<strong>S</strong> 绝对大腿 · <strong>A</strong> 强 · <strong>B</strong> 正常 · <strong>C</strong> 较差",
+        rosterSummary: "▸ 展开 10 人评级与数据",
+        cols: ["评级", "英雄", "胜率", "近况", "金/伤差"],
+        mTitle: "设置",
+        lblKey: 'Riot API Key（<a href="https://developer.riotgames.com/" target="_blank">免费获取</a>）',
+        keyPh: "RGAPI-...（留空保持不变）",
+        keySaved: (k) => `已保存：${k}`,
+        keyMissing: "尚未配置",
+        lblName: "游戏名（# 前）",
+        lblTag: "标签（# 后）",
+        lblPlat: "服务器",
+        lblMatches: "每人分析场数",
+        lblAutoScan: "进入加载界面自动扫描（每 12 秒）",
+        lblPrivacy: "仅保存在本地 .env，不会上传 GitHub。",
+        manualScan: "手动扫描", scanning: "扫描中...", clear: "清缓存", cancel: "取消", save: "保存",
+        emptyUnset: "请先在设置中填入 Riot API Key 与账号。",
+        emptyWait: (id) => `已就绪（${id}），进入加载界面会自动扫描…`,
+        emptyManual: (id) => `已就绪（${id}），自动扫描已关闭。`,
+        openSettings: "去设置", scanNow: "手动扫描",
+        savedToast: "配置已保存。", clearedToast: "缓存已清空。",
+        keyExpiredToast: "API Key 已过期或无效，请在设置中更新。",
+        scanFail: "扫描失败。",
+        demoMeta: "演示模式",
+        liveMeta: (m) => `${m.platform} · ${m.elapsed_sec}s · API ${m.api_requests}次`,
+        lblDuos: "双排开黑", lblWeak: "敌方突破口", lblRisk: "我方隐患", lblGank: "抓人顺位", lblRoam: "游走顺位",
+        noneDuos: "双方未检测到明显双排",
+        enemySide: "敌方", allySide: "我方",
+        wr: (v) => `${v}%胜`, winS: (n) => `${n}连胜`, lossS: (n) => `${n}连败`,
+        otp: "绝活", autofill: "补位", firstTime: "练英雄", duo: "双排", noFlash: "无闪", lowC: "C级低迷",
+        me: "我", scoreTip: (s) => `内部评分：${s}`,
+        botLabel: (c, g) => `下路AD ${c}(${g})`, roamPrefix: "游走",
+        roles: { TOP: "上单", JUNGLE: "打野", MIDDLE: "中单", BOTTOM: "ADC", UTILITY: "辅助" },
+        lanes: { TOP: "上路", MIDDLE: "中路", BOTTOM: "下路" },
+      },
+    };
+
+    let lang = localStorage.getItem("strongside_lang") || "en";
+    if (!I18N[lang]) lang = "en";
     let role = "jungle";
     let mode = null;
     let watchTimer = null;
     let lastGameId = null;
     let cfgCache = null;
+    let lastData = null;
 
+    const T = () => I18N[lang];
     const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const champName = (p) => (lang === "zh" ? p.champion.cn_name : p.champion.en_name);
+    const roleName = (r) => T().roles[r] || r;
+    const laneName = (l) => T().lanes[l] || l;
 
     function isAutoScanEnabled() {
       const saved = localStorage.getItem("strongside_auto_scan");
       return saved === null ? true : saved === "true";
     }
 
+    function applyStaticText() {
+      const t = T();
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.getElementById("btnJg").textContent = t.jg;
+      document.getElementById("btnSup").textContent = t.sup;
+      document.getElementById("btnDemo").textContent = t.demo;
+      document.getElementById("btnSettings").textContent = t.settings;
+      document.getElementById("watchDot").textContent = t.autoActive;
+      document.getElementById("emptyDemo").textContent = t.demo;
+      document.getElementById("headAlly").textContent = t.ourSide;
+      document.getElementById("headEnemy").textContent = t.theirSide;
+      document.getElementById("legendText").innerHTML = t.legend;
+      document.getElementById("rosterSummary").textContent = t.rosterSummary;
+      document.getElementById("tblHeadAlly").textContent = t.ourSide;
+      document.getElementById("tblHeadEnemy").textContent = t.theirSide;
+      const colsHtml = t.cols.map((c) => `<th>${esc(c)}</th>`).join("");
+      document.getElementById("tblColsAlly").innerHTML = colsHtml;
+      document.getElementById("tblColsEnemy").innerHTML = colsHtml;
+
+      document.getElementById("mTitle").textContent = t.mTitle;
+      document.getElementById("lblKey").innerHTML = t.lblKey;
+      document.getElementById("inKey").placeholder = t.keyPh;
+      document.getElementById("lblName").textContent = t.lblName;
+      document.getElementById("lblTag").textContent = t.lblTag;
+      document.getElementById("lblPlat").textContent = t.lblPlat;
+      document.getElementById("lblMatches").textContent = t.lblMatches;
+      document.getElementById("lblAutoScan").textContent = t.lblAutoScan;
+      document.getElementById("lblPrivacy").textContent = t.lblPrivacy;
+      document.getElementById("btnManualScan").textContent = t.manualScan;
+      document.getElementById("btnClear").textContent = t.clear;
+      document.getElementById("btnCancel").textContent = t.cancel;
+      document.getElementById("btnSave").textContent = t.save;
+
+      document.getElementById("btnEn").classList.toggle("active", lang === "en");
+      document.getElementById("btnZh").classList.toggle("active", lang === "zh");
+
+      if (cfgCache) {
+        document.getElementById("keyHint").textContent = cfgCache.has_api_key
+          ? t.keySaved(cfgCache.masked_api_key)
+          : t.keyMissing;
+        updateEmptyState();
+      }
+      if (lastData) render(lastData);
+    }
+
+    function setLang(l) {
+      lang = l;
+      localStorage.setItem("strongside_lang", l);
+      applyStaticText();
+    }
+
     function showToast(msg, tone = "info") {
       const el = document.getElementById("toast");
       el.className = `toast show ${tone}`;
-      el.innerHTML = `<span>${msg}</span><span style="cursor:pointer" onclick="document.getElementById('toast').className='toast'">✕</span>`;
+      el.innerHTML = `<span>${esc(msg)}</span><span style="cursor:pointer" onclick="document.getElementById('toast').className='toast'">✕</span>`;
     }
     function hideToast() { document.getElementById("toast").className = "toast"; }
 
@@ -510,26 +653,37 @@
       } catch (e) {}
     }
 
+    function updateEmptyState() {
+      const t = T();
+      const ready = cfgCache && cfgCache.has_api_key && cfgCache.riot_game_name && cfgCache.riot_tag_line;
+      const autoOn = isAutoScanEnabled();
+      const msgEl = document.getElementById("emptyMsg");
+      const btnEl = document.getElementById("emptyPrimary");
+
+      if (ready) {
+        const rid = `${cfgCache.riot_game_name}#${cfgCache.riot_tag_line}`;
+        msgEl.textContent = autoOn ? t.emptyWait(rid) : t.emptyManual(rid);
+        if (autoOn) {
+          btnEl.style.display = "none";
+        } else {
+          btnEl.style.display = "";
+          btnEl.textContent = t.scanNow;
+          btnEl.onclick = scanLive;
+        }
+      } else {
+        msgEl.textContent = t.emptyUnset;
+        btnEl.style.display = "";
+        btnEl.textContent = t.openSettings;
+        btnEl.onclick = openSettings;
+      }
+    }
+
     function syncAutoWatch() {
       if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
       const ready = cfgCache && cfgCache.has_api_key && cfgCache.riot_game_name && cfgCache.riot_tag_line;
       const shouldWatch = ready && isAutoScanEnabled();
-
       document.getElementById("watchDot").classList.toggle("on", Boolean(shouldWatch));
-
-      const msgEl = document.getElementById("emptyMsg");
-      const btnEl = document.getElementById("emptyPrimary");
-      if (ready) {
-        msgEl.textContent = shouldWatch
-          ? `已就绪（${cfgCache.riot_game_name}#${cfgCache.riot_tag_line}），进入加载界面会自动扫描…`
-          : `已就绪（${cfgCache.riot_game_name}#${cfgCache.riot_tag_line}），进入加载界面后点「扫描」即可`;
-        btnEl.textContent = "扫描";
-        btnEl.onclick = scanLive;
-      } else {
-        msgEl.textContent = "尚未配置 Riot API Key 与美服账号";
-        btnEl.textContent = "去设置";
-        btnEl.onclick = openSettings;
-      }
+      updateEmptyState();
 
       if (shouldWatch) {
         pollOnce();
@@ -543,12 +697,12 @@
       role = cfg.default_role || "jungle";
       updateRoleUI();
       document.getElementById("inPlat").innerHTML = Object.entries(cfg.platforms)
-        .map(([k, v]) => `<option value="${k}" ${k === cfg.riot_platform ? "selected" : ""}>${v}</option>`).join("");
+        .map(([k, v]) => `<option value="${k}" ${k === cfg.riot_platform ? "selected" : ""}>${k.toUpperCase()}</option>`).join("");
       document.getElementById("inName").value = cfg.riot_game_name || "";
       document.getElementById("inTag").value = cfg.riot_tag_line || "NA1";
       document.getElementById("inMatches").value = cfg.matches_per_player || 7;
       document.getElementById("inAutoScan").checked = isAutoScanEnabled();
-      document.getElementById("keyHint").textContent = cfg.has_api_key ? `已保存：${cfg.masked_api_key}` : "尚未配置";
+      applyStaticText();
       syncAutoWatch();
     }
 
@@ -588,36 +742,43 @@
       if (res.ok) {
         await loadConfig();
         closeSettings();
-        showToast("已保存。", "good");
+        showToast(T().savedToast, "good");
       }
     }
 
     async function clearCache() {
       await fetch("/api/cache/clear", { method: "POST" });
-      showToast("缓存已清空。", "info");
+      showToast(T().clearedToast, "info");
     }
 
     async function runDemo() {
       mode = "demo";
       hideToast();
       const data = await (await fetch(`/api/demo?role=${role}`)).json();
+      lastData = data;
       render(data);
     }
 
+    async function manualScanFromModal() {
+      closeSettings();
+      await scanLive();
+    }
+
     async function scanLive() {
-      const btn = document.getElementById("btnScan");
-      btn.disabled = true; btn.textContent = "扫描中...";
+      const btn = document.getElementById("btnManualScan");
+      btn.disabled = true; btn.textContent = T().scanning;
       hideToast();
       try {
         const res = await fetch(`/api/scan?role=${role}`);
         const data = await res.json();
-        if (!res.ok) { showToast(data.detail || "扫描失败", "error"); return; }
+        if (!res.ok) { showToast(data.detail || T().scanFail, "error"); return; }
         mode = "live";
         lastGameId = data.meta?.game_id || lastGameId;
+        lastData = data;
         render(data);
         playChime();
       } finally {
-        btn.disabled = false; btn.textContent = "扫描";
+        btn.disabled = false; btn.textContent = T().manualScan;
       }
     }
 
@@ -627,7 +788,7 @@
         const data = await res.json();
         if (!res.ok) {
           if (res.status === 401 || res.status === 403) {
-            showToast(data.detail || "API Key 已过期，请在设置中更新。", "error");
+            showToast(T().keyExpiredToast, "error");
             if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
             document.getElementById("watchDot").classList.remove("on");
           }
@@ -640,21 +801,92 @@
       } catch (e) {}
     }
 
+    function buildIntelBullets(data) {
+      const t = T();
+      const all = [...(data.allies || []), ...(data.enemies || [])];
+      const byPuuid = Object.fromEntries(all.map((p) => [p.puuid, p]));
+      const bullets = [];
+
+      // 1. Duos (both sides)
+      const seen = new Set();
+      const enemyDuos = [], allyDuos = [];
+      for (const p of all) {
+        for (const d of (p.duo_partners || [])) {
+          const key = [p.puuid, d.puuid].sort().join("|");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const q = byPuuid[d.puuid];
+          if (!q) continue;
+          const pair = `${roleName(p.role)}(${champName(p)}) + ${roleName(q.role)}(${champName(q)})`;
+          if (p.is_ally) allyDuos.push(pair); else enemyDuos.push(pair);
+        }
+      }
+      const duoParts = [];
+      if (enemyDuos.length) duoParts.push(`${t.enemySide}: ${enemyDuos.join(", ")}`);
+      if (allyDuos.length) duoParts.push(`${t.allySide}: ${allyDuos.join(", ")}`);
+      bullets.push({
+        label: t.lblDuos,
+        tone: enemyDuos.length ? "warn" : "muted",
+        text: duoParts.length ? duoParts.join("  |  ") : t.noneDuos,
+      });
+
+      // 2. Enemy Weak Links
+      const weak = [];
+      const sortedEnemies = [...(data.enemies || [])].sort((a, b) => b.scores.vulnerability - a.scores.vulnerability);
+      for (const e of sortedEnemies) {
+        const tags = [];
+        if (e.recent.loss_streak >= 3) tags.push(t.lossS(e.recent.loss_streak));
+        if (e.mastery.is_autofill) tags.push(t.autofill);
+        if (e.mastery.is_first_time) tags.push(t.firstTime);
+        if (!e.has_flash) tags.push(t.noFlash);
+        if (e.scores.overall_grade === "C" && !tags.length) tags.push(t.lowC);
+        if (tags.length) weak.push(`${roleName(e.role)} ${champName(e)} (${tags.slice(0, 3).join(" · ")})`);
+      }
+      if (weak.length) bullets.push({ label: t.lblWeak, tone: "good", text: weak.slice(0, 3).join(lang === "zh" ? "、" : ", ") });
+
+      // 3. Ally Risks (exclude self)
+      const risks = [];
+      for (const a of (data.allies || []).filter((x) => !x.is_self)) {
+        const tags = [];
+        if (a.recent.loss_streak >= 3) tags.push(t.lossS(a.recent.loss_streak));
+        if (a.mastery.is_autofill) tags.push(t.autofill);
+        if (a.mastery.is_first_time) tags.push(t.firstTime);
+        if (a.scores.overall_grade === "C" && !tags.length) tags.push(t.lowC);
+        if (tags.length) risks.push(`${roleName(a.role)} ${champName(a)} (${tags.slice(0, 3).join(" · ")})`);
+      }
+      if (risks.length) bullets.push({ label: t.lblRisk, tone: "danger", text: risks.slice(0, 2).join(lang === "zh" ? "、" : ", ") });
+
+      // 4. Lane Priority Order
+      const plans = data.lane_plans || [];
+      if (plans.length) {
+        if (data.viewer_role === "support") {
+          const adc = (data.allies || []).find((x) => x.role === "BOTTOM");
+          const roam = plans.filter((lp) => lp.lane !== "BOTTOM").map((lp) => `${laneName(lp.lane)}(${lp.grade})`).join(" > ");
+          const botStr = adc ? t.botLabel(champName(adc), adc.scores.ally_grade) : laneName("BOTTOM");
+          bullets.push({ label: t.lblRoam, tone: "info", text: roam ? `${botStr}  |  ${t.roamPrefix}: ${roam}` : botStr });
+        } else {
+          bullets.push({ label: t.lblGank, tone: "info", text: plans.map((lp) => `${laneName(lp.lane)}(${lp.grade})`).join(" > ") });
+        }
+      }
+      return bullets;
+    }
+
     function shortFacts(p) {
+      const t = T();
       const parts = [];
-      if (p.rank.games >= 5) parts.push(`<b>${Math.round(p.rank.raw_wr)}%胜</b>`);
-      if (p.recent.win_streak >= 3) parts.push(`<span class="hot">${p.recent.win_streak}连胜</span>`);
-      else if (p.recent.loss_streak >= 3) parts.push(`<span class="bad">${p.recent.loss_streak}连败</span>`);
-      if (p.mastery.is_otp) parts.push("绝活");
-      if (p.mastery.is_autofill) parts.push(`<span class="bad">补位</span>`);
-      if (p.duo_partners && p.duo_partners.length) parts.push("双排");
-      if (!p.has_flash) parts.push(`<span class="bad">无闪</span>`);
-      return parts.slice(0, 3).join(" · ") || esc(p.rank.label);
+      if (p.rank.games >= 5) parts.push(`<b>${t.wr(Math.round(p.rank.raw_wr))}</b>`);
+      if (p.recent.win_streak >= 3) parts.push(`<span class="hot">${t.winS(p.recent.win_streak)}</span>`);
+      else if (p.recent.loss_streak >= 3) parts.push(`<span class="bad">${t.lossS(p.recent.loss_streak)}</span>`);
+      if (p.mastery.is_otp) parts.push(t.otp);
+      if (p.mastery.is_autofill) parts.push(`<span class="bad">${t.autofill}</span>`);
+      if (p.duo_partners && p.duo_partners.length) parts.push(t.duo);
+      if (!p.has_flash) parts.push(`<span class="bad">${t.noFlash}</span>`);
+      return parts.slice(0, 3).join(" · ") || esc(p.rank.tier);
     }
 
     function tierBadge(grade, rawScore, small = false) {
       const g = grade || "B";
-      return `<span class="tier ${small ? "sm" : ""} tier-${esc(g)}" title="内部评分：${Math.round(rawScore)}">${esc(g)}</span>`;
+      return `<span class="tier ${small ? "sm" : ""} tier-${esc(g)}" title="${esc(T().scoreTip(Math.round(rawScore)))}">${esc(g)}</span>`;
     }
 
     function renderPersonRow(p, isAlly) {
@@ -665,7 +897,7 @@
           <div class="row-l">
             <img class="avatar" src="${esc(p.champion.icon_url)}" onerror="this.style.visibility='hidden'" />
             <div style="min-width:0">
-              <div class="champ-title">${esc(p.champion.cn_name)}<span class="champ-role">${esc(p.role_cn)}</span></div>
+              <div class="champ-title">${esc(champName(p))}<span class="champ-role">${esc(roleName(p.role))}</span></div>
               <div class="chips">${shortFacts(p)}</div>
             </div>
           </div>
@@ -683,7 +915,7 @@
       return `
         <tr>
           <td>${tierBadge(grade, raw, true)}</td>
-          <td><strong>${esc(p.champion.cn_name)}</strong> <span style="color:var(--muted)">${esc(p.role_cn)}</span>${p.is_self ? " <span style='color:var(--gold);font-size:11px'>(我)</span>" : ""}</td>
+          <td><strong>${esc(champName(p))}</strong> <span style="color:var(--muted)">${esc(roleName(p.role))}</span>${p.is_self ? ` <span style="color:var(--gold);font-size:11px">(${esc(T().me)})</span>` : ""}</td>
           <td>${Math.round(p.rank.raw_wr)}%</td>
           <td>${esc(wl || "-")}</td>
           <td><span class="${g>=0?"pos":"neg"}">${g>=0?"+":""}${g}</span> / <span class="${d>=0?"pos":"neg"}">${d>=0?"+":""}${d}</span></td>
@@ -695,7 +927,8 @@
       document.getElementById("empty").style.display = "none";
       document.getElementById("brief").classList.add("show");
 
-      document.getElementById("intelList").innerHTML = (data.intel_bullets || [])
+      const bullets = buildIntelBullets(data);
+      document.getElementById("intelList").innerHTML = bullets
         .map((b) => `<li class="intel-item"><span class="intel-label ${esc(b.tone)}">${esc(b.label)}</span><span class="intel-text">${esc(b.text)}</span></li>`)
         .join("");
 
@@ -705,10 +938,10 @@
       document.getElementById("enemyTable").innerHTML = (data.enemies || []).map((p) => renderTableRow(p, false)).join("");
 
       const m = data.meta || {};
-      document.getElementById("metaTiny").textContent =
-        m.mode === "demo" ? "演示模式" : `${m.platform} · ${m.elapsed_sec}s · API ${m.api_requests}次`;
+      document.getElementById("metaTiny").textContent = m.mode === "demo" ? T().demoMeta : T().liveMeta(m);
     }
 
+    applyStaticText();
     loadConfig();
   </script>
 </body>
