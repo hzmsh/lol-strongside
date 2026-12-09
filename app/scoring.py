@@ -105,6 +105,23 @@ CHAMP_ROLE_PRIORS: dict[str, list[str]] = {
 }
 
 
+def score_to_tier(score: float, *, allow_s: bool = True) -> str:
+    """Maps a 0-100 continuous score into intuitive S / A / B / C tiers.
+
+    S: Absolute smurf / hard carry (>= 86, gated by smurf/dominance criteria when specified)
+    A: Good / reliable strong player (66 - 85.9)
+    B: Normal / average (45 - 65.9)
+    C: Bad / tilted / autofill liability (< 45)
+    """
+    if score >= 86.0 and allow_s:
+        return "S"
+    if score >= 66.0:
+        return "A"
+    if score >= 45.0:
+        return "B"
+    return "C"
+
+
 def clamp(val: float, low: float = 0.0, high: float = 100.0) -> float:
     return max(low, min(high, val))
 
@@ -684,6 +701,20 @@ def score_player(
     )
     enemy_threat_score = clamp(enemy_threat_raw * (0.85 if (inferred_role == "UTILITY" and avg_dmg_share < 0.18) else 1.0))
 
+    # Strict S-tier qualification: prevents ordinary good games from inflating to S ("absolute smurf")
+    smurf_qualified = (
+        (season_games >= 15 and raw_season_wr >= 0.59 and (avg_gpm_diff >= 40 or avg_dpm_diff >= 120))
+        or (win_streak >= 4 and (avg_gpm_diff >= 50 or avg_dpm_diff >= 150))
+        or (season_games >= 20 and raw_season_wr >= 0.63)
+    )
+    ally_grade = score_to_tier(ally_assist_score, allow_s=smurf_qualified)
+    enemy_grade = score_to_tier(enemy_threat_score, allow_s=smurf_qualified)
+    # Overall individual performance tier (role-fair, independent of support funnel discount)
+    perf_composite = clamp(
+        0.42 * lane_perf_score + 0.30 * wr_score + 0.16 * comfort_score + 0.12 * reliability_score
+    )
+    overall_grade = score_to_tier(perf_composite, allow_s=smurf_qualified)
+
     # --- FINAL SCORE 3: Enemy Vulnerability (0-100, used inside Lane Gank Priority) ---
     # High deaths + low vision + tilt + autofill/first-time + no flash / immobile
     expected_vspm = 1.65 if inferred_role == "UTILITY" else 0.72
@@ -852,6 +883,9 @@ def score_player(
             "comfort": round(comfort_score, 1),
             "lane_perf": round(lane_perf_score, 1),
             "combat_impact": round(combat_impact_score, 1),
+            "ally_grade": ally_grade,
+            "enemy_grade": enemy_grade,
+            "overall_grade": overall_grade,
         },
         "archetype": archetype,
         "counter_tip": counter_tip,
@@ -986,11 +1020,13 @@ def build_tactical_brief(
             verdict = "弱势/低收益路（以止损防越塔为主）"
             verdict_tone = "warn"
 
+        lane_grade = "S" if gank_score >= 78.0 else "A" if gank_score >= 62.0 else "B" if gank_score >= 45.0 else "C"
         lane_plans.append(
             {
                 "lane": lane_key,
                 "lane_cn": lane_cn,
                 "gank_score": round(gank_score, 1),
+                "grade": lane_grade,
                 "ally_val": round(ally_val, 1),
                 "enemy_vuln": round(enemy_vuln, 1),
                 "setup_score": round(setup_score, 1),
@@ -1048,8 +1084,10 @@ def build_tactical_brief(
         else:
             headline = "数据不足，建议正常全刷观察三路线权。"
 
-    # Collect all detected duo groups
+    # Collect all detected duo groups separated by team
     duo_alerts: list[str] = []
+    ally_duos: list[str] = []
+    enemy_duos: list[str] = []
     seen_pairs: set[tuple[str, str]] = set()
     for p in all_scored:
         for d in p.get("duo_partners", []):
@@ -1059,21 +1097,115 @@ def build_tactical_brief(
             seen_pairs.add(pair)
             partner = next((x for x in all_scored if x["puuid"] == d["puuid"]), None)
             if partner:
+                pair_label = f"{p['role_cn']}({p['champion']['cn_name']}) + {partner['role_cn']}({partner['champion']['cn_name']})"
                 side = "己方" if p["is_ally"] else "敌方"
-                duo_alerts.append(
-                    f"{side}双排：{p['role_cn']}({p['champion']['cn_name']}) + "
-                    f"{partner['role_cn']}({partner['champion']['cn_name']})（近8场同局 {d['shared_games']} 次）"
-                )
+                duo_alerts.append(f"{side}双排：{pair_label}（近8场同局 {d['shared_games']} 次）")
+                if p["is_ally"]:
+                    ally_duos.append(pair_label)
+                else:
+                    enemy_duos.append(pair_label)
+
+    # Concise first-principles pre-game intel bullets
+    intel_bullets: list[dict[str, str]] = []
+
+    # 1. Duos (ours & theirs)
+    duo_parts: list[str] = []
+    if enemy_duos:
+        duo_parts.append("敌方 " + "、".join(enemy_duos))
+    if ally_duos:
+        duo_parts.append("我方 " + "、".join(ally_duos))
+    intel_bullets.append(
+        {
+            "label": "双排开黑",
+            "tone": "warn" if enemy_duos else "muted",
+            "text": " ｜ ".join(duo_parts) if duo_parts else "双方均未检测到明显双排",
+        }
+    )
+
+    # 2. Enemy weak links (tilted / autofill / first-time / no flash / C tier)
+    enemy_weak_items: list[str] = []
+    for e in sorted(enemies, key=lambda x: x["scores"]["vulnerability"], reverse=True):
+        tags: list[str] = []
+        if e["recent"]["loss_streak"] >= 3:
+            tags.append(f"{e['recent']['loss_streak']}连败")
+        if e["mastery"]["is_autofill"]:
+            tags.append("补位")
+        if e["mastery"]["is_first_time"]:
+            tags.append("练英雄")
+        if not e["has_flash"]:
+            tags.append("无闪")
+        if e["scores"]["overall_grade"] == "C" and not tags:
+            tags.append("C级低迷")
+        if tags:
+            enemy_weak_items.append(f"{e['role_cn']} {e['champion']['cn_name']}（{' · '.join(tags[:3])}）")
+    if enemy_weak_items:
+        intel_bullets.append(
+            {
+                "label": "敌方突破口",
+                "tone": "good",
+                "text": "、".join(enemy_weak_items[:3]),
+            }
+        )
+
+    # 3. Ally risks (autofill / first-time / tilted / C tier, excluding self)
+    ally_risk_items: list[str] = []
+    for a in ally_candidates:
+        tags = []
+        if a["recent"]["loss_streak"] >= 3:
+            tags.append(f"{a['recent']['loss_streak']}连败")
+        if a["mastery"]["is_autofill"]:
+            tags.append("补位")
+        if a["mastery"]["is_first_time"]:
+            tags.append("练英雄")
+        if a["scores"]["overall_grade"] == "C" and not tags:
+            tags.append("C级低迷")
+        if tags:
+            ally_risk_items.append(f"{a['role_cn']} {a['champion']['cn_name']}（{' · '.join(tags[:3])}）")
+    if ally_risk_items:
+        intel_bullets.append(
+            {
+                "label": "我方隐患",
+                "tone": "danger",
+                "text": "、".join(ally_risk_items[:2]),
+            }
+        )
+
+    # 4. Clean lane priority order with S/A/B/C grades
+    if lane_plans:
+        if viewer_role == "support":
+            adc_ally = ally_by_role.get("BOTTOM")
+            adc_g = adc_ally["scores"]["ally_grade"] if adc_ally else "B"
+            roam_order = " > ".join(f"{lp['lane_cn']}({lp['grade']})" for lp in lane_plans if lp["lane"] != "BOTTOM")
+            bot_txt = f"下路AD {adc_ally['champion']['cn_name']}({adc_g})" if adc_ally else "下路"
+            intel_bullets.append(
+                {
+                    "label": "游走顺位",
+                    "tone": "info",
+                    "text": f"{bot_txt} ｜ 游走：{roam_order}" if roam_order else bot_txt,
+                }
+            )
+        else:
+            order_txt = " > ".join(f"{lp['lane_cn']}({lp['grade']})" for lp in lane_plans)
+            intel_bullets.append(
+                {
+                    "label": "抓人顺位",
+                    "tone": "info",
+                    "text": order_txt,
+                }
+            )
 
     return {
         "meta": meta or {},
         "viewer_role": viewer_role,
         "headline": headline,
+        "intel_bullets": intel_bullets,
         "top_allies_to_assist": top_allies,
         "top_enemies_to_block": top_enemies,
         "lane_plans": lane_plans,
         "enemy_jungler": enemy_jg,
         "duo_alerts": duo_alerts,
+        "ally_duos": ally_duos,
+        "enemy_duos": enemy_duos,
         "allies": allies,
         "enemies": enemies,
     }

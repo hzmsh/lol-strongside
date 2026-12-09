@@ -14,9 +14,18 @@ from app.scoring import (
     bayesian_wr,
     exp_time_weight,
     mastery_to_score,
+    score_to_tier,
     smooth_score,
 )
 from app.server import app
+
+
+def test_score_to_tier_boundaries() -> None:
+    assert score_to_tier(92.0, allow_s=True) == "S"
+    assert score_to_tier(92.0, allow_s=False) == "A"
+    assert score_to_tier(72.0) == "A"
+    assert score_to_tier(55.0) == "B"
+    assert score_to_tier(32.0) == "C"
 
 
 def test_bayesian_shrinkage_prevents_small_sample_bias() -> None:
@@ -59,15 +68,24 @@ def test_demo_brief_identifies_correct_allies_enemies_duos_and_gank_plan(tmp_pat
     top_allies = brief["top_allies_to_assist"]
     assert len(top_allies) == 2
     assert top_allies[0]["display_name"] == "HyperJinx"
-    assert top_allies[0]["scores"]["ally_assist"] > 65.0
+    assert top_allies[0]["scores"]["ally_grade"] == "S"
     assert top_allies[1]["display_name"] == "BladeMaster"
+    assert top_allies[1]["scores"]["ally_grade"] == "A"
 
     # Top enemies to block should be Syndra (DarkSphere#NA1) and Lee Sin (KickGod#NA1)
     top_enemies = brief["top_enemies_to_block"]
     assert len(top_enemies) == 2
+    assert top_enemies[0]["display_name"] == "DarkSphere"
+    assert top_enemies[0]["scores"]["enemy_grade"] == "S"
     enemy_names = {p["display_name"] for p in top_enemies}
-    assert "DarkSphere" in enemy_names
     assert "KickGod" in enemy_names
+
+    # Intel bullets should cover duos, enemy weak links, ally risks, and lane priority
+    labels = [b["label"] for b in brief["intel_bullets"]]
+    assert "双排开黑" in labels
+    assert "敌方突破口" in labels
+    assert "我方隐患" in labels
+    assert "抓人顺位" in labels
 
     # Duo detection should catch Enemy JG + Mid duo
     assert any("双排" in alert for alert in brief["duo_alerts"])

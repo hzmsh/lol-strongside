@@ -12,7 +12,7 @@
       --border: #23304a;
       --text: #eef3fb;
       --muted: #8496b5;
-      --gold: #d4b16a;
+      --gold: #e2bd6b;
       --ally: #38bdf8;
       --enemy: #f43f5e;
       --good: #22c55e;
@@ -29,7 +29,7 @@
     }
 
     .wrap {
-      max-width: 920px;
+      max-width: 900px;
       margin: 0 auto;
       padding: 16px 16px 32px;
     }
@@ -73,7 +73,7 @@
       cursor: pointer;
     }
     .seg button.active {
-      background: rgba(212, 177, 106, 0.18);
+      background: rgba(226, 189, 107, 0.18);
       color: var(--gold);
     }
 
@@ -128,75 +128,44 @@
     .brief { display: none; }
     .brief.show { display: block; }
 
-    /* Block 1: Hero Gank / Roam Decision */
-    .hero {
+    /* Block 1: Bullet Intel List */
+    .intel-box {
       background: var(--panel);
-      border: 1px solid rgba(34, 197, 94, 0.45);
+      border: 1px solid var(--border);
       border-radius: var(--r);
-      padding: 16px 18px;
+      padding: 13px 16px;
       margin-bottom: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
     }
-    .hero-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-    .gank-badge {
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.4);
-      border-radius: 10px;
-      padding: 8px 14px;
-      text-align: center;
-      min-width: 92px;
-    }
-    .gank-badge .k { font-size: 11px; opacity: 0.85; font-weight: 700; }
-    .gank-badge .v { font-size: 24px; font-weight: 900; line-height: 1.15; }
-    .hero-why {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .hero-sub {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .hero-right {
+    .intel-list {
+      list-style: none;
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
+      gap: 7px;
     }
-    @media (max-width: 680px) {
-      .hero-right { align-items: flex-start; }
-    }
-    .duo-warn {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 7px;
-    }
-    .other-lanes {
-      font-size: 12px;
-      color: var(--muted);
+    .intel-item {
       display: flex;
-      gap: 12px;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
     }
+    .intel-label {
+      flex-shrink: 0;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      min-width: 78px;
+      text-align: center;
+    }
+    .intel-label.warn { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
+    .intel-label.good { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .intel-label.danger { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .intel-label.info { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+    .intel-label.muted { background: rgba(132, 150, 181, 0.14); color: var(--muted); }
+    .intel-text { color: var(--text); font-weight: 600; }
 
-    /* Block 2 & 3: Assist vs Block */
+    /* Block 2: Assist vs Block */
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -217,8 +186,9 @@
       font-size: 13.5px;
       font-weight: 800;
       margin-bottom: 11px;
-      color: var(--muted);
-      letter-spacing: 0.4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .box.ally .box-head strong { color: var(--ally); }
     .box.enemy .box-head strong { color: #fb7185; }
@@ -250,17 +220,8 @@
       border: 1px solid var(--border);
       flex-shrink: 0;
     }
-    .champ-title {
-      font-size: 16px;
-      font-weight: 900;
-      line-height: 1.2;
-    }
-    .champ-role {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-left: 6px;
-    }
+    .champ-title { font-size: 15.5px; font-weight: 900; line-height: 1.2; }
+    .champ-role { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 6px; }
     .chips {
       margin-top: 4px;
       font-size: 12px;
@@ -273,17 +234,59 @@
     .chips .hot { color: #4ade80; font-weight: 700; }
     .chips .bad { color: #fda4af; font-weight: 700; }
 
-    .score {
-      font-size: 22px;
+    /* S / A / B / C Tier Badges */
+    .tier {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
       font-weight: 900;
-      min-width: 44px;
-      text-align: right;
       flex-shrink: 0;
     }
-    .score.ally { color: var(--ally); }
-    .score.enemy { color: #fb7185; }
+    .tier.sm {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-size: 12.5px;
+    }
+    .tier-S {
+      background: linear-gradient(135deg, rgba(226, 189, 107, 0.3), rgba(245, 158, 11, 0.2));
+      color: #fde08d;
+      border: 1px solid rgba(226, 189, 107, 0.7);
+      box-shadow: 0 0 14px rgba(226, 189, 107, 0.22);
+    }
+    .tier-A {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .tier-B {
+      background: rgba(132, 150, 181, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(132, 150, 181, 0.35);
+    }
+    .tier-C {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
 
-    /* Collapsed Details */
+    /* Legend & Details */
+    .legend {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
     details {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -304,7 +307,7 @@
 
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th { text-align: left; color: var(--muted); padding: 6px 5px; border-bottom: 1px solid var(--border); font-weight: 600; }
-    td { padding: 7px 5px; border-bottom: 1px solid rgba(35, 48, 74, 0.5); }
+    td { padding: 7px 5px; border-bottom: 1px solid rgba(35, 48, 74, 0.5); vertical-align: middle; }
     tr:last-child td { border-bottom: none; }
     .pos { color: #4ade80; font-weight: 700; }
     .neg { color: #fb7185; font-weight: 700; }
@@ -366,8 +369,8 @@
     <div id="toast" class="toast"></div>
 
     <section id="empty" class="empty">
-      <h2>3 秒决定：抓哪路 · 帮谁 · 盯谁</h2>
-      <p>100% 官方 API，不碰客户端。先点「演示」体验，或点「设置」填入你的美服账号与 API Key。</p>
+      <h2>3 秒看清：双排 · 突破口 · 帮谁 · 盯谁</h2>
+      <p>100% 官方 API，不碰客户端。先点「演示」体验，或点「设置」填入美服账号与 API Key。</p>
       <div class="actions">
         <button class="btn btn-gold" onclick="runDemo()">演示</button>
         <button class="btn" onclick="openSettings()">设置</button>
@@ -375,39 +378,45 @@
     </section>
 
     <main id="brief" class="brief">
-      <!-- 1. Gank / Roam Target -->
-      <section class="hero" id="heroBox"></section>
+      <!-- 1. Concise Bullet Intel -->
+      <section class="intel-box">
+        <ul class="intel-list" id="intelList"></ul>
+      </section>
 
       <!-- 2. Assist (1-2 Allies) & Block (1-2 Enemies) -->
       <section class="grid-2">
         <div class="box ally">
-          <div class="box-head">🛡️ <strong>帮这 1–2 个队友</strong></div>
+          <div class="box-head"><span>🛡️ <strong>帮这 1–2 个队友</strong></span></div>
           <div id="allyList"></div>
         </div>
         <div class="box enemy">
-          <div class="box-head">🎯 <strong>团战盯这 1–2 个敌人</strong></div>
+          <div class="box-head"><span>🎯 <strong>团战盯这 1–2 个敌人</strong></span></div>
           <div id="enemyList"></div>
         </div>
       </section>
 
-      <!-- 3. Optional Full Details -->
+      <div class="legend">
+        <span>评级：<strong>S</strong> 绝对大腿/代练 · <strong>A</strong> 强/靠谱 · <strong>B</strong> 正常 · <strong>C</strong> 状态差/易崩</span>
+        <span id="metaTiny"></span>
+      </div>
+
+      <!-- 3. Collapsed 10-Player Table -->
       <details>
         <summary>
-          <span>▸ 展开 10 人详细数据</span>
-          <span id="metaTiny" style="font-weight:500;"></span>
+          <span>▸ 展开 10 人评级与详细数据</span>
         </summary>
         <div class="grid-2" style="margin-bottom:0;">
           <div>
             <div style="font-size:12px;font-weight:700;color:var(--ally);margin-bottom:6px;">己方</div>
             <table>
-              <thead><tr><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th><th>帮</th></tr></thead>
+              <thead><tr><th>评级</th><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th></tr></thead>
               <tbody id="allyTable"></tbody>
             </table>
           </div>
           <div>
             <div style="font-size:12px;font-weight:700;color:#fb7185;margin-bottom:6px;">敌方</div>
             <table>
-              <thead><tr><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th><th>盯/抓</th></tr></thead>
+              <thead><tr><th>评级</th><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th></tr></thead>
               <tbody id="enemyTable"></tbody>
             </table>
           </div>
@@ -467,9 +476,7 @@
       el.className = `toast show ${tone}`;
       el.innerHTML = `<span>${msg}</span><span style="cursor:pointer" onclick="document.getElementById('toast').className='toast'">✕</span>`;
     }
-    function hideToast() {
-      document.getElementById("toast").className = "toast";
-    }
+    function hideToast() { document.getElementById("toast").className = "toast"; }
 
     function playChime() {
       try {
@@ -597,70 +604,14 @@
       return parts.slice(0, 3).join(" · ") || esc(p.rank.label);
     }
 
-    function enemyWeakTags(e) {
-      const tags = [];
-      if (e.recent.loss_streak >= 3) tags.push(`${e.recent.loss_streak}连败`);
-      if (e.mastery.is_autofill) tags.push("补位");
-      if (e.mastery.is_first_time) tags.push("练英雄");
-      if (!e.has_flash) tags.push("无闪");
-      if (e.champion.is_immobile) tags.push("无位移");
-      return tags.slice(0, 3).join(" · ") || "易突破";
-    }
-
-    function renderHero(data) {
-      const plans = data.lane_plans || [];
-      if (!plans.length) return;
-      const isSup = data.viewer_role === "support";
-
-      let primary = plans[0];
-      let actionLabel = "首选抓";
-      let whyLine = "";
-
-      if (isSup) {
-        const roamPlans = plans.filter((p) => p.lane !== "BOTTOM");
-        primary = roamPlans[0] || plans[0];
-        const adc = (data.allies || []).find((p) => p.role === "BOTTOM");
-        const adcScore = adc ? Math.round(adc.scores.ally_assist) : 50;
-        const botAction = adcScore >= 63 ? `下路保 ${adc.champion.cn_name}(${adcScore}) 打穿` : adcScore <= 47 ? `下路稳线 · 尽早游走` : `下路正常对线`;
-        actionLabel = "游走首选";
-        whyLine = `${botAction} ｜ 抓敌方 ${primary.enemies[0].champion.cn_name}（${enemyWeakTags(primary.enemies[0])}）`;
-      } else {
-        const targetEnemy = primary.enemies[0];
-        const sideHint = primary.lane === "TOP" ? "下半区开 → 往上刷" : primary.lane === "BOTTOM" ? "上半区开 → 往下刷" : "灵活绕中";
-        whyLine = `${sideHint} ｜ 敌方 ${targetEnemy.champion.cn_name}（${enemyWeakTags(targetEnemy)}）`;
-      }
-
-      const others = plans
-        .filter((p) => p.lane !== primary.lane)
-        .map((p, idx) => `${idx === 0 ? "次选" : "避开"} ${p.lane_cn}(${Math.round(p.gank_score)})`)
-        .join("  ·  ");
-
-      const enemyDuos = (data.duo_alerts || []).filter((d) => d.startsWith("敌方"));
-      const duoHtml = enemyDuos.length
-        ? `<div class="duo-warn">⚠ ${esc(enemyDuos[0].split("（")[0])}</div>`
-        : "";
-
-      document.getElementById("heroBox").innerHTML = `
-        <div class="hero-left">
-          <div class="gank-badge">
-            <div class="k">${actionLabel}</div>
-            <div class="v">${esc(primary.lane_cn)}</div>
-          </div>
-          <div>
-            <div class="hero-why">${esc(whyLine)}</div>
-            <div class="hero-sub">
-              <span>${others}</span>
-            </div>
-          </div>
-        </div>
-        <div class="hero-right">
-          ${duoHtml}
-        </div>
-      `;
+    function tierBadge(grade, rawScore, small = false) {
+      const g = grade || "B";
+      return `<span class="tier ${small ? "sm" : ""} tier-${esc(g)}" title="内部评分：${Math.round(rawScore)}">${esc(g)}</span>`;
     }
 
     function renderPersonRow(p, isAlly) {
-      const score = Math.round(isAlly ? p.scores.ally_assist : p.scores.enemy_threat);
+      const grade = isAlly ? p.scores.ally_grade : p.scores.enemy_grade;
+      const raw = isAlly ? p.scores.ally_assist : p.scores.enemy_threat;
       return `
         <div class="row">
           <div class="row-l">
@@ -670,7 +621,7 @@
               <div class="chips">${shortFacts(p)}</div>
             </div>
           </div>
-          <div class="score ${isAlly ? "ally" : "enemy"}">${score}</div>
+          ${tierBadge(grade, raw, false)}
         </div>
       `;
     }
@@ -679,13 +630,15 @@
       const g = Math.round(p.recent.avg_gpm_diff);
       const d = Math.round(p.recent.avg_dpm_diff);
       const wl = (p.recent.history_wl || []).slice(0, 5).join("");
+      const grade = p.scores.overall_grade || (isAlly ? p.scores.ally_grade : p.scores.enemy_grade);
+      const raw = isAlly ? p.scores.ally_assist : p.scores.enemy_threat;
       return `
         <tr>
-          <td><strong>${esc(p.champion.cn_name)}</strong> <span style="color:var(--muted)">${esc(p.role_cn)}</span></td>
+          <td>${tierBadge(grade, raw, true)}</td>
+          <td><strong>${esc(p.champion.cn_name)}</strong> <span style="color:var(--muted)">${esc(p.role_cn)}</span>${p.is_self ? " <span style='color:var(--gold);font-size:11px'>(我)</span>" : ""}</td>
           <td>${Math.round(p.rank.raw_wr)}%</td>
           <td>${esc(wl || "-")}</td>
           <td><span class="${g>=0?"pos":"neg"}">${g>=0?"+":""}${g}</span> / <span class="${d>=0?"pos":"neg"}">${d>=0?"+":""}${d}</span></td>
-          <td>${isAlly ? `<strong style="color:var(--ally)">${Math.round(p.scores.ally_assist)}</strong>` : `<strong style="color:#fb7185">${Math.round(p.scores.enemy_threat)}</strong> / <span style="color:#fcd34d">${Math.round(p.scores.vulnerability)}</span>`}</td>
         </tr>
       `;
     }
@@ -694,7 +647,10 @@
       document.getElementById("empty").style.display = "none";
       document.getElementById("brief").classList.add("show");
 
-      renderHero(data);
+      document.getElementById("intelList").innerHTML = (data.intel_bullets || [])
+        .map((b) => `<li class="intel-item"><span class="intel-label ${esc(b.tone)}">${esc(b.label)}</span><span class="intel-text">${esc(b.text)}</span></li>`)
+        .join("");
+
       document.getElementById("allyList").innerHTML = (data.top_allies_to_assist || []).map((p) => renderPersonRow(p, true)).join("");
       document.getElementById("enemyList").innerHTML = (data.top_enemies_to_block || []).map((p) => renderPersonRow(p, false)).join("");
       document.getElementById("allyTable").innerHTML = (data.allies || []).map((p) => renderTableRow(p, true)).join("");
