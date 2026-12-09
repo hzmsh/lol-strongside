@@ -6,12 +6,12 @@
   <title>LOL-STRONGSIDE</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #131a29;
-      --card: #182235;
-      --border: #25334f;
-      --text: #e8eef8;
-      --muted: #8ea0bf;
+      --bg: #0a0e16;
+      --panel: #121826;
+      --card: #172033;
+      --border: #23304a;
+      --text: #eef3fb;
+      --muted: #8496b5;
       --gold: #d4b16a;
       --ally: #38bdf8;
       --enemy: #f43f5e;
@@ -25,56 +25,39 @@
       font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
       min-height: 100vh;
     }
 
     .wrap {
-      max-width: 1120px;
+      max-width: 920px;
       margin: 0 auto;
-      padding: 16px 18px 36px;
+      padding: 16px 16px 32px;
     }
 
-    /* Compact Header */
+    /* Top Bar */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 10px 14px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      margin-bottom: 14px;
     }
     .logo {
       font-weight: 900;
-      font-size: 16px;
+      font-size: 15px;
       color: var(--gold);
-      letter-spacing: 0.6px;
+      letter-spacing: 0.8px;
     }
-    .safe-dot {
-      font-size: 11px;
-      color: #4ade80;
-      background: rgba(34, 197, 94, 0.12);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
     .controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
     .seg {
       display: inline-flex;
-      background: #0b0f17;
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 2px;
@@ -96,7 +79,7 @@
 
     .btn {
       border: 1px solid var(--border);
-      background: var(--card);
+      background: var(--panel);
       color: var(--text);
       padding: 6px 12px;
       border-radius: 8px;
@@ -104,13 +87,9 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .btn:hover { border-color: #3b517c; }
+    .btn:hover { border-color: #3a4f78; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-gold {
-      background: var(--gold);
-      color: #0b0f17;
-      border-color: transparent;
-    }
+    .btn-gold { background: var(--gold); color: #0a0e16; border-color: transparent; }
     .btn-gold:hover { filter: brightness(1.07); }
     .btn-watch.active {
       background: rgba(34, 197, 94, 0.15);
@@ -118,9 +97,8 @@
       border-color: rgba(74, 222, 128, 0.45);
     }
 
-    /* Status strip */
-    .status {
-      margin-top: 10px;
+    .toast {
+      margin-bottom: 12px;
       padding: 8px 12px;
       border-radius: 8px;
       font-size: 12.5px;
@@ -128,210 +106,205 @@
       justify-content: space-between;
       align-items: center;
     }
-    .status.show { display: flex; }
-    .status.info { background: rgba(56, 189, 248, 0.12); color: #bae6fd; }
-    .status.good { background: rgba(34, 197, 94, 0.12); color: #bbf7d0; }
-    .status.error { background: rgba(244, 63, 94, 0.15); color: #fecdd3; }
+    .toast.show { display: flex; }
+    .toast.error { background: rgba(244, 63, 94, 0.16); color: #fecdd3; }
+    .toast.good { background: rgba(34, 197, 94, 0.14); color: #bbf7d0; }
+    .toast.info { background: rgba(56, 189, 248, 0.12); color: #bae6fd; }
 
-    /* Empty state */
+    /* Empty */
     .empty {
-      margin-top: 28px;
       background: var(--panel);
       border: 1px dashed var(--border);
       border-radius: var(--r);
-      padding: 40px 20px;
+      padding: 46px 20px;
       text-align: center;
+      margin-top: 24px;
     }
     .empty h2 { font-size: 18px; color: var(--gold); margin-bottom: 8px; }
     .empty p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
-    .empty .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .empty .actions { display: flex; justify-content: center; gap: 10px; }
 
-    /* Brief Layout */
-    .brief { display: none; margin-top: 14px; }
+    /* Main Brief */
+    .brief { display: none; }
     .brief.show { display: block; }
 
-    .headline {
-      background: linear-gradient(135deg, rgba(212, 177, 106, 0.14), var(--panel));
-      border: 1px solid rgba(212, 177, 106, 0.35);
+    /* Block 1: Hero Gank / Roam Decision */
+    .hero {
+      background: var(--panel);
+      border: 1px solid rgba(34, 197, 94, 0.45);
       border-radius: var(--r);
-      padding: 13px 16px;
+      padding: 16px 18px;
       margin-bottom: 14px;
-    }
-    .headline-main { font-size: 15.5px; font-weight: 700; color: #fff8e7; }
-    .headline-sub {
-      margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
-      font-size: 11.5px;
-      color: var(--muted);
+      justify-content: space-between;
+      gap: 14px;
     }
-    .duo-pill {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
-      padding: 2px 8px;
-      border-radius: 6px;
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .gank-badge {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      border-radius: 10px;
+      padding: 8px 14px;
+      text-align: center;
+      min-width: 92px;
+    }
+    .gank-badge .k { font-size: 11px; opacity: 0.85; font-weight: 700; }
+    .gank-badge .v { font-size: 24px; font-weight: 900; line-height: 1.15; }
+    .hero-why {
+      font-size: 14px;
       font-weight: 700;
+      color: var(--text);
+    }
+    .hero-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    @media (max-width: 680px) {
+      .hero-right { align-items: flex-start; }
+    }
+    .duo-warn {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 7px;
+    }
+    .other-lanes {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
     }
 
-    /* Core 2-col Focus */
+    /* Block 2 & 3: Assist vs Block */
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
       margin-bottom: 14px;
     }
-    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
 
-    .panel {
+    .box {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: var(--r);
-      padding: 13px 14px;
+      padding: 14px 15px;
     }
-    .panel.ally { border-top: 3px solid var(--ally); }
-    .panel.enemy { border-top: 3px solid var(--enemy); }
-    .panel-title {
-      font-size: 14px;
+    .box.ally { border-top: 3px solid var(--ally); }
+    .box.enemy { border-top: 3px solid var(--enemy); }
+    .box-head {
+      font-size: 13.5px;
       font-weight: 800;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      margin-bottom: 11px;
+      color: var(--muted);
+      letter-spacing: 0.4px;
     }
-    .panel-title small { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+    .box.ally .box-head strong { color: var(--ally); }
+    .box.enemy .box-head strong { color: #fb7185; }
 
-    .pcard {
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
       margin-bottom: 9px;
     }
-    .pcard:last-child { margin-bottom: 0; }
-    .pcard-top {
+    .row:last-child { margin-bottom: 0; }
+    .row-l {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      gap: 11px;
+      min-width: 0;
     }
-    .pinfo { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 9px;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
       object-fit: cover;
-      background: #0b0f17;
+      background: #0a0e16;
       border: 1px solid var(--border);
       flex-shrink: 0;
     }
-    .avatar.xs { width: 26px; height: 26px; border-radius: 6px; }
-    .pname { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .psub { font-size: 11.5px; color: var(--muted); }
-
-    .score-pill {
-      min-width: 46px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      text-align: center;
-      font-size: 18px;
+    .champ-title {
+      font-size: 16px;
       font-weight: 900;
+      line-height: 1.2;
+    }
+    .champ-role {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+    .chips {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chips b { color: var(--gold); font-weight: 700; }
+    .chips .hot { color: #4ade80; font-weight: 700; }
+    .chips .bad { color: #fda4af; font-weight: 700; }
+
+    .score {
+      font-size: 22px;
+      font-weight: 900;
+      min-width: 44px;
+      text-align: right;
       flex-shrink: 0;
     }
-    .score-pill.ally { background: rgba(56, 189, 248, 0.14); color: var(--ally); }
-    .score-pill.enemy { background: rgba(244, 63, 94, 0.15); color: #fb7185; }
+    .score.ally { color: var(--ally); }
+    .score.enemy { color: #fb7185; }
 
-    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-    .tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 5px; }
-    .tag.gold { background: rgba(212, 177, 106, 0.16); color: var(--gold); }
-    .tag.good { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
-    .tag.danger { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
-    .tag.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
-    .tag.info { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
-
-    .oneline {
-      margin-top: 7px;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-    .tip {
-      margin-top: 6px;
-      font-size: 12px;
-      color: #fecdd3;
-      background: rgba(244, 63, 94, 0.1);
-      padding: 5px 8px;
-      border-radius: 6px;
-    }
-
-    /* Compact 3-Lane Gank Row */
-    .lanes {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 820px) { .lanes { grid-template-columns: 1fr; } }
-
-    .lcard {
+    /* Collapsed Details */
+    details {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: var(--r);
-      padding: 12px 13px;
+      padding: 10px 14px;
     }
-    .lcard.best { border-color: rgba(34, 197, 94, 0.55); }
-    .lhead {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 7px;
-    }
-    .ltitle { font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-    .lscore { font-size: 19px; font-weight: 900; color: var(--gold); }
-    .lmatch {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--card);
-      padding: 6px 9px;
-      border-radius: 8px;
-      font-size: 12px;
-      margin-bottom: 7px;
-      gap: 6px;
-    }
-    .lside { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .lwarn {
-      margin-top: 6px;
-      font-size: 11.5px;
-      color: #fde68a;
-      background: rgba(245, 158, 11, 0.14);
-      padding: 4px 7px;
-      border-radius: 6px;
-    }
-
-    /* Collapsible 10-player details */
-    details.roster-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 11px 14px;
-    }
-    details.roster-box summary {
+    summary {
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--muted);
       list-style: none;
       display: flex;
       justify-content: space-between;
-      align-items: center;
     }
-    details.roster-box summary::-webkit-details-marker { display: none; }
-    details.roster-box[open] summary { margin-bottom: 12px; color: var(--text); }
+    summary::-webkit-details-marker { display: none; }
+    details[open] summary { margin-bottom: 12px; color: var(--text); }
 
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th { text-align: left; color: var(--muted); padding: 6px 5px; border-bottom: 1px solid var(--border); font-weight: 600; }
-    td { padding: 7px 5px; border-bottom: 1px solid rgba(37, 51, 79, 0.5); }
+    td { padding: 7px 5px; border-bottom: 1px solid rgba(35, 48, 74, 0.5); }
     tr:last-child td { border-bottom: none; }
     .pos { color: #4ade80; font-weight: 700; }
     .neg { color: #fb7185; font-weight: 700; }
@@ -353,7 +326,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       width: 100%;
-      max-width: 460px;
+      max-width: 440px;
       padding: 20px;
     }
     .modal h3 { font-size: 16px; color: var(--gold); margin-bottom: 12px; }
@@ -364,7 +337,7 @@
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: #0b0f17;
+      background: #0a0e16;
       color: var(--text);
       font-size: 13px;
     }
@@ -377,11 +350,7 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div class="brand">
-        <span class="logo">LOL-STRONGSIDE</span>
-        <span class="safe-dot">● 官方 API 防封</span>
-      </div>
-
+      <div class="logo">LOL-STRONGSIDE</div>
       <div class="controls">
         <div class="seg">
           <button id="btnJg" class="active" onclick="setRole('jungle')">打野</button>
@@ -394,53 +363,51 @@
       </div>
     </header>
 
-    <div id="statusBar" class="status"></div>
+    <div id="toast" class="toast"></div>
 
-    <section id="emptyState" class="empty">
-      <h2>加载界面 10 秒看清：帮谁 · 盯谁 · 抓哪路</h2>
-      <p>先点「演示」看效果，或在「设置」中填入免费 Riot API Key 与美服 Riot ID 后开启「自动监听」。</p>
+    <section id="empty" class="empty">
+      <h2>3 秒决定：抓哪路 · 帮谁 · 盯谁</h2>
+      <p>100% 官方 API，不碰客户端。先点「演示」体验，或点「设置」填入你的美服账号与 API Key。</p>
       <div class="actions">
-        <button class="btn btn-gold" onclick="runDemo()">查看演示</button>
-        <button class="btn" onclick="openSettings()">配置账号与 API Key</button>
+        <button class="btn btn-gold" onclick="runDemo()">演示</button>
+        <button class="btn" onclick="openSettings()">设置</button>
       </div>
     </section>
 
     <main id="brief" class="brief">
-      <section class="headline">
-        <div id="headlineText" class="headline-main"></div>
-        <div id="headlineSub" class="headline-sub"></div>
-      </section>
+      <!-- 1. Gank / Roam Target -->
+      <section class="hero" id="heroBox"></section>
 
+      <!-- 2. Assist (1-2 Allies) & Block (1-2 Enemies) -->
       <section class="grid-2">
-        <div class="panel ally">
-          <div class="panel-title">🛡️ 重点帮这 1–2 个队友 <small>Gank 投资 / 团战保护</small></div>
-          <div id="allyFocus"></div>
+        <div class="box ally">
+          <div class="box-head">🛡️ <strong>帮这 1–2 个队友</strong></div>
+          <div id="allyList"></div>
         </div>
-        <div class="panel enemy">
-          <div class="panel-title">🎯 团战盯这 1–2 个敌人 <small>限制 / 虚弱 / 控制</small></div>
-          <div id="enemyFocus"></div>
+        <div class="box enemy">
+          <div class="box-head">🎯 <strong>团战盯这 1–2 个敌人</strong></div>
+          <div id="enemyList"></div>
         </div>
       </section>
 
-      <section class="lanes" id="lanesRow"></section>
-
-      <details class="roster-box">
+      <!-- 3. Optional Full Details -->
+      <details>
         <summary>
-          <span>📊 展开查看双方 10 人详细数据（段位 / KDA / 对位经济与伤害差）</span>
-          <span id="cacheHint" style="font-size:11.5px;font-weight:500;"></span>
+          <span>▸ 展开 10 人详细数据</span>
+          <span id="metaTiny" style="font-weight:500;"></span>
         </summary>
         <div class="grid-2" style="margin-bottom:0;">
           <div>
-            <div style="font-size:12.5px;font-weight:700;color:var(--ally);margin-bottom:6px;">己方 5 人</div>
+            <div style="font-size:12px;font-weight:700;color:var(--ally);margin-bottom:6px;">己方</div>
             <table>
-              <thead><tr><th>英雄</th><th>段位/胜率</th><th>近况</th><th>对位差</th><th>协助</th></tr></thead>
+              <thead><tr><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th><th>帮</th></tr></thead>
               <tbody id="allyTable"></tbody>
             </table>
           </div>
           <div>
-            <div style="font-size:12.5px;font-weight:700;color:#fb7185;margin-bottom:6px;">敌方 5 人</div>
+            <div style="font-size:12px;font-weight:700;color:#fb7185;margin-bottom:6px;">敌方</div>
             <table>
-              <thead><tr><th>英雄</th><th>段位/胜率</th><th>近况</th><th>对位差</th><th>威胁/易抓</th></tr></thead>
+              <thead><tr><th>英雄</th><th>胜率</th><th>近况</th><th>金/伤差</th><th>盯/抓</th></tr></thead>
               <tbody id="enemyTable"></tbody>
             </table>
           </div>
@@ -452,19 +419,19 @@
   <!-- Settings Modal -->
   <div id="modal" class="backdrop" onclick="if(event.target===this) closeSettings()">
     <div class="modal">
-      <h3>⚙️ 账号与 API Key 设置</h3>
+      <h3>⚙️ 账号与 API Key</h3>
       <div class="field">
-        <label>Riot API Key（<a href="https://developer.riotgames.com/" target="_blank">点击免费获取</a>）</label>
-        <input id="inKey" type="password" placeholder="RGAPI-...（留空则保持原 Key）" />
+        <label>Riot API Key（<a href="https://developer.riotgames.com/" target="_blank">免费获取</a>）</label>
+        <input id="inKey" type="password" placeholder="RGAPI-...（留空保持不变）" />
         <div id="keyHint" class="hint"></div>
       </div>
       <div class="row-2">
         <div class="field">
-          <label>游戏名（# 前面）</label>
+          <label>游戏名（# 前）</label>
           <input id="inName" type="text" placeholder="GameName" />
         </div>
         <div class="field">
-          <label>标签（# 后面）</label>
+          <label>标签（# 后）</label>
           <input id="inTag" type="text" placeholder="NA1" />
         </div>
       </div>
@@ -474,11 +441,11 @@
           <select id="inPlat"></select>
         </div>
         <div class="field">
-          <label>分析近几场单排</label>
+          <label>分析场数</label>
           <input id="inMatches" type="number" min="3" max="10" value="7" />
         </div>
       </div>
-      <div class="hint">配置仅保存至本地 .env 文件，不会上传 GitHub。</div>
+      <div class="hint">仅存本地 .env，不会上传 GitHub。</div>
       <div class="m-actions">
         <button class="btn" onclick="clearCache()">清缓存</button>
         <button class="btn" onclick="closeSettings()">取消</button>
@@ -495,10 +462,13 @@
 
     const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-    function showStatus(msg, tone = "info") {
-      const el = document.getElementById("statusBar");
-      el.className = `status show ${tone}`;
-      el.innerHTML = `<span>${msg}</span><span style="cursor:pointer" onclick="el=document.getElementById('statusBar');el.className='status'">✕</span>`;
+    function showToast(msg, tone = "info") {
+      const el = document.getElementById("toast");
+      el.className = `toast show ${tone}`;
+      el.innerHTML = `<span>${msg}</span><span style="cursor:pointer" onclick="document.getElementById('toast').className='toast'">✕</span>`;
+    }
+    function hideToast() {
+      document.getElementById("toast").className = "toast";
     }
 
     function playChime() {
@@ -522,10 +492,7 @@
       document.getElementById("inName").value = cfg.riot_game_name || "";
       document.getElementById("inTag").value = cfg.riot_tag_line || "NA1";
       document.getElementById("inMatches").value = cfg.matches_per_player || 7;
-      document.getElementById("keyHint").textContent = cfg.has_api_key ? `已保存：${cfg.masked_api_key}` : "尚未设置 API Key";
-      if (cfg.cache) {
-        document.getElementById("cacheHint").textContent = `本地缓存 ${cfg.cache.cached_matches} 场`;
-      }
+      document.getElementById("keyHint").textContent = cfg.has_api_key ? `已保存：${cfg.masked_api_key}` : "尚未配置";
     }
 
     function updateRoleUI() {
@@ -559,37 +526,34 @@
       if (res.ok) {
         await loadConfig();
         closeSettings();
-        showStatus("配置已保存！进加载界面点「扫描对局」或开启「自动监听」即可。", "good");
+        showToast("配置已保存。", "good");
       }
     }
 
     async function clearCache() {
       await fetch("/api/cache/clear", { method: "POST" });
-      await loadConfig();
-      showStatus("已清空本地战绩缓存。", "info");
+      showToast("缓存已清空。", "info");
     }
 
     async function runDemo() {
       mode = "demo";
+      hideToast();
       const data = await (await fetch(`/api/demo?role=${role}`)).json();
       render(data);
-      showStatus("当前为离线演示对局，配置 API Key 后即可扫描真实对局。", "info");
     }
 
     async function scanLive() {
       const btn = document.getElementById("btnScan");
       btn.disabled = true; btn.textContent = "扫描中...";
-      showStatus("正在通过拳头官方 API 拉取当前对局 (~8s)...", "info");
+      hideToast();
       try {
         const res = await fetch(`/api/scan?role=${role}`);
         const data = await res.json();
-        if (!res.ok) { showStatus(data.detail || "扫描失败", "error"); return; }
+        if (!res.ok) { showToast(data.detail || "扫描失败", "error"); return; }
         mode = "live";
         lastGameId = data.meta?.game_id || lastGameId;
         render(data);
         playChime();
-        showStatus(`扫描完成 (${data.meta.elapsed_sec}s · API ${data.meta.api_requests} 次)`, "good");
-        await loadConfig();
       } finally {
         btn.disabled = false; btn.textContent = "扫描对局";
       }
@@ -600,11 +564,11 @@
       if (watchTimer) {
         clearInterval(watchTimer); watchTimer = null;
         btn.classList.remove("active"); btn.textContent = "自动监听：关";
-        showStatus("已关闭自动监听。", "info");
+        hideToast();
         return;
       }
       btn.classList.add("active"); btn.textContent = "自动监听：开";
-      showStatus("自动监听已开：进入加载界面后自动扫描（每 12 秒检查一次）。", "good");
+      showToast("自动监听中（进入加载界面自动扫描）", "good");
       pollOnce();
       watchTimer = setInterval(pollOnce, 12000);
     }
@@ -613,7 +577,7 @@
       try {
         const res = await fetch("/api/watch/check");
         const data = await res.json();
-        if (!res.ok) { showStatus(data.detail || "监听出错", "error"); toggleWatch(); return; }
+        if (!res.ok) { showToast(data.detail || "监听出错", "error"); toggleWatch(); return; }
         if (data.in_game && data.game_id && data.game_id !== lastGameId) {
           lastGameId = data.game_id;
           await scanLive();
@@ -621,65 +585,105 @@
       } catch (e) {}
     }
 
-    function renderFocusCard(p, isAlly) {
+    function shortFacts(p) {
+      const parts = [];
+      if (p.rank.games >= 5) parts.push(`<b>${Math.round(p.rank.raw_wr)}%胜</b>`);
+      if (p.recent.win_streak >= 3) parts.push(`<span class="hot">${p.recent.win_streak}连胜</span>`);
+      else if (p.recent.loss_streak >= 3) parts.push(`<span class="bad">${p.recent.loss_streak}连败</span>`);
+      if (p.mastery.is_otp) parts.push("绝活");
+      if (p.mastery.is_autofill) parts.push(`<span class="bad">补位</span>`);
+      if (p.duo_partners && p.duo_partners.length) parts.push("双排");
+      if (!p.has_flash) parts.push(`<span class="bad">无闪</span>`);
+      return parts.slice(0, 3).join(" · ") || esc(p.rank.label);
+    }
+
+    function enemyWeakTags(e) {
+      const tags = [];
+      if (e.recent.loss_streak >= 3) tags.push(`${e.recent.loss_streak}连败`);
+      if (e.mastery.is_autofill) tags.push("补位");
+      if (e.mastery.is_first_time) tags.push("练英雄");
+      if (!e.has_flash) tags.push("无闪");
+      if (e.champion.is_immobile) tags.push("无位移");
+      return tags.slice(0, 3).join(" · ") || "易突破";
+    }
+
+    function renderHero(data) {
+      const plans = data.lane_plans || [];
+      if (!plans.length) return;
+      const isSup = data.viewer_role === "support";
+
+      let primary = plans[0];
+      let actionLabel = "首选抓";
+      let whyLine = "";
+
+      if (isSup) {
+        const roamPlans = plans.filter((p) => p.lane !== "BOTTOM");
+        primary = roamPlans[0] || plans[0];
+        const adc = (data.allies || []).find((p) => p.role === "BOTTOM");
+        const adcScore = adc ? Math.round(adc.scores.ally_assist) : 50;
+        const botAction = adcScore >= 63 ? `下路保 ${adc.champion.cn_name}(${adcScore}) 打穿` : adcScore <= 47 ? `下路稳线 · 尽早游走` : `下路正常对线`;
+        actionLabel = "游走首选";
+        whyLine = `${botAction} ｜ 抓敌方 ${primary.enemies[0].champion.cn_name}（${enemyWeakTags(primary.enemies[0])}）`;
+      } else {
+        const targetEnemy = primary.enemies[0];
+        const sideHint = primary.lane === "TOP" ? "下半区开 → 往上刷" : primary.lane === "BOTTOM" ? "上半区开 → 往下刷" : "灵活绕中";
+        whyLine = `${sideHint} ｜ 敌方 ${targetEnemy.champion.cn_name}（${enemyWeakTags(targetEnemy)}）`;
+      }
+
+      const others = plans
+        .filter((p) => p.lane !== primary.lane)
+        .map((p, idx) => `${idx === 0 ? "次选" : "避开"} ${p.lane_cn}(${Math.round(p.gank_score)})`)
+        .join("  ·  ");
+
+      const enemyDuos = (data.duo_alerts || []).filter((d) => d.startsWith("敌方"));
+      const duoHtml = enemyDuos.length
+        ? `<div class="duo-warn">⚠ ${esc(enemyDuos[0].split("（")[0])}</div>`
+        : "";
+
+      document.getElementById("heroBox").innerHTML = `
+        <div class="hero-left">
+          <div class="gank-badge">
+            <div class="k">${actionLabel}</div>
+            <div class="v">${esc(primary.lane_cn)}</div>
+          </div>
+          <div>
+            <div class="hero-why">${esc(whyLine)}</div>
+            <div class="hero-sub">
+              <span>${others}</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-right">
+          ${duoHtml}
+        </div>
+      `;
+    }
+
+    function renderPersonRow(p, isAlly) {
       const score = Math.round(isAlly ? p.scores.ally_assist : p.scores.enemy_threat);
-      const summary = (isAlly ? p.assist_reasons : p.threat_reasons)[0] || "";
-      const tagsHtml = (p.badges || []).slice(0, 3)
-        .map((b) => `<span class="tag ${esc(b.tone)}">${esc(b.label)}</span>`).join("");
-
       return `
-        <div class="pcard">
-          <div class="pcard-top">
-            <div class="pinfo">
-              <img class="avatar" src="${esc(p.champion.icon_url)}" onerror="this.style.visibility='hidden'" />
-              <div style="min-width:0">
-                <div class="pname">${esc(p.champion.cn_name)} <span style="color:var(--muted);font-size:11.5px;font-weight:500;">(${esc(p.champion.en_name)}) · ${esc(p.role_cn)}</span></div>
-                <div class="psub">${esc(p.display_name)} · ${esc(p.rank.label)} · ${p.rank.raw_wr}% (${p.rank.games}场)</div>
-              </div>
+        <div class="row">
+          <div class="row-l">
+            <img class="avatar" src="${esc(p.champion.icon_url)}" onerror="this.style.visibility='hidden'" />
+            <div style="min-width:0">
+              <div class="champ-title">${esc(p.champion.cn_name)}<span class="champ-role">${esc(p.role_cn)}</span></div>
+              <div class="chips">${shortFacts(p)}</div>
             </div>
-            <div class="score-pill ${isAlly ? "ally" : "enemy"}">${score}</div>
           </div>
-          ${tagsHtml ? `<div class="tags">${tagsHtml}</div>` : ""}
-          <div class="oneline">${esc(summary)}</div>
-          ${!isAlly ? `<div class="tip"><strong>${esc(p.archetype)}：</strong>${esc(p.counter_tip)}</div>` : ""}
+          <div class="score ${isAlly ? "ally" : "enemy"}">${score}</div>
         </div>
       `;
     }
 
-    function renderLane(lp, i) {
-      const aStr = lp.allies.map((a) => `<img class="avatar xs" src="${esc(a.champion.icon_url)}" /><span>${esc(a.champion.cn_name)}</span>`).join("");
-      const eStr = lp.enemies.map((e) => `<span>${esc(e.champion.cn_name)}${!e.has_flash ? "❗无闪" : ""}</span><img class="avatar xs" src="${esc(e.champion.icon_url)}" />`).join("");
-      const shortReason = lp.reasons.slice(0, 2).join("；");
-      return `
-        <div class="lcard ${i === 0 ? "best" : ""}">
-          <div class="lhead">
-            <div class="ltitle">
-              <span class="tag ${i === 0 ? "good" : "gold"}">#${i + 1}</span>
-              <span>${esc(lp.lane_cn)}</span>
-              <span class="tag ${esc(lp.verdict_tone)}">${esc(lp.verdict.split("（")[0])}</span>
-            </div>
-            <div class="lscore">${Math.round(lp.gank_score)}</div>
-          </div>
-          <div class="lmatch">
-            <div class="lside">${aStr}</div>
-            <span style="color:var(--muted);font-size:11px;font-weight:800;">VS</span>
-            <div class="lside">${eStr}</div>
-          </div>
-          <div class="oneline" style="margin-top:0;">${esc(shortReason)}</div>
-          ${lp.warnings.length ? `<div class="lwarn">⚠ ${esc(lp.warnings[0])}</div>` : ""}
-        </div>
-      `;
-    }
-
-    function renderRow(p, isAlly) {
+    function renderTableRow(p, isAlly) {
       const g = Math.round(p.recent.avg_gpm_diff);
       const d = Math.round(p.recent.avg_dpm_diff);
       const wl = (p.recent.history_wl || []).slice(0, 5).join("");
       return `
         <tr>
-          <td><strong>${esc(p.champion.cn_name)}</strong> <span style="color:var(--muted)">${esc(p.role_cn)}</span>${p.is_self ? " <span class='tag gold'>我</span>" : ""}</td>
-          <td>${esc(p.rank.label)} · ${p.rank.raw_wr}%</td>
-          <td>${esc(wl || "-")} <span style="color:var(--muted)">${esc(p.recent.kda_str)}</span></td>
+          <td><strong>${esc(p.champion.cn_name)}</strong> <span style="color:var(--muted)">${esc(p.role_cn)}</span></td>
+          <td>${Math.round(p.rank.raw_wr)}%</td>
+          <td>${esc(wl || "-")}</td>
           <td><span class="${g>=0?"pos":"neg"}">${g>=0?"+":""}${g}</span> / <span class="${d>=0?"pos":"neg"}">${d>=0?"+":""}${d}</span></td>
           <td>${isAlly ? `<strong style="color:var(--ally)">${Math.round(p.scores.ally_assist)}</strong>` : `<strong style="color:#fb7185">${Math.round(p.scores.enemy_threat)}</strong> / <span style="color:#fcd34d">${Math.round(p.scores.vulnerability)}</span>`}</td>
         </tr>
@@ -687,22 +691,18 @@
     }
 
     function render(data) {
-      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("empty").style.display = "none";
       document.getElementById("brief").classList.add("show");
-      document.getElementById("headlineText").textContent = data.headline || "";
+
+      renderHero(data);
+      document.getElementById("allyList").innerHTML = (data.top_allies_to_assist || []).map((p) => renderPersonRow(p, true)).join("");
+      document.getElementById("enemyList").innerHTML = (data.top_enemies_to_block || []).map((p) => renderPersonRow(p, false)).join("");
+      document.getElementById("allyTable").innerHTML = (data.allies || []).map((p) => renderTableRow(p, true)).join("");
+      document.getElementById("enemyTable").innerHTML = (data.enemies || []).map((p) => renderTableRow(p, false)).join("");
 
       const m = data.meta || {};
-      const duos = (data.duo_alerts || []).map((d) => `<span class="duo-pill">⚠ ${esc(d)}</span>`).join("");
-      document.getElementById("headlineSub").innerHTML = `
-        <span>${esc(m.platform || "NA1")} · ${esc(m.queue_name || "")} · ${esc(m.scanned_at || "")}</span>
-        ${duos}
-      `;
-
-      document.getElementById("allyFocus").innerHTML = (data.top_allies_to_assist || []).map((p) => renderFocusCard(p, true)).join("");
-      document.getElementById("enemyFocus").innerHTML = (data.top_enemies_to_block || []).map((p) => renderFocusCard(p, false)).join("");
-      document.getElementById("lanesRow").innerHTML = (data.lane_plans || []).map((lp, i) => renderLane(lp, i)).join("");
-      document.getElementById("allyTable").innerHTML = (data.allies || []).map((p) => renderRow(p, true)).join("");
-      document.getElementById("enemyTable").innerHTML = (data.enemies || []).map((p) => renderRow(p, false)).join("");
+      document.getElementById("metaTiny").textContent =
+        m.mode === "demo" ? "演示模式" : `${m.platform} · ${m.elapsed_sec}s · API ${m.api_requests}次`;
     }
 
     loadConfig();
