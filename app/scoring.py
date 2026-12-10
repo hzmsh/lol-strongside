@@ -518,10 +518,11 @@ def score_player(
     )
 
     # 2. Champion mastery & role familiarity
+    has_mastery_data = player.mastery is not None
     mastery = player.mastery or {}
     mastery_points = int(mastery.get("championPoints", 0))
     mastery_level = int(mastery.get("championLevel", 0))
-    m_score = mastery_to_score(mastery_points)
+    m_score = mastery_to_score(mastery_points) if has_mastery_data else 50.0
 
     role_known_games = [r for r in perfs if r.role in ROLES]
     role_matches = sum(1 for r in role_known_games if r.role == inferred_role)
@@ -529,13 +530,17 @@ def score_player(
     recent_on_champ = sum(1 for r in perfs if r.champion_id == player.champion_id)
 
     is_autofill = len(role_known_games) >= 3 and role_familiarity < 0.25
-    is_first_time = mastery_points < 5000 and recent_on_champ == 0
+    is_first_time = has_mastery_data and mastery_points < 5000 and recent_on_champ == 0
     is_otp = mastery_points >= 120_000 or (len(perfs) >= 4 and recent_on_champ >= 3)
 
-    comfort_score = clamp(
-        0.55 * m_score
-        + 0.30 * (role_familiarity * 100.0)
-        + 0.15 * min(100.0, recent_on_champ * 35.0)
+    comfort_score = (
+        clamp(
+            0.55 * m_score
+            + 0.30 * (role_familiarity * 100.0)
+            + 0.15 * min(100.0, recent_on_champ * 35.0)
+        )
+        if (has_mastery_data or len(perfs) > 0)
+        else 55.0
     )
     if is_autofill:
         comfort_score = clamp(comfort_score - 18.0)
@@ -713,7 +718,10 @@ def score_player(
     perf_composite = clamp(
         0.42 * lane_perf_score + 0.30 * wr_score + 0.16 * comfort_score + 0.12 * reliability_score
     )
-    overall_grade = score_to_tier(perf_composite, allow_s=smurf_qualified)
+    if n_recent == 0 and season_games == 0 and not has_mastery_data:
+        overall_grade = "B"
+    else:
+        overall_grade = score_to_tier(perf_composite, allow_s=smurf_qualified)
 
     # --- FINAL SCORE 3: Enemy Vulnerability (0-100, used inside Lane Gank Priority) ---
     # High deaths + low vision + tilt + autofill/first-time + no flash / immobile

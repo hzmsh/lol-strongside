@@ -93,9 +93,10 @@ async def analyze_live_game(
                 )
             )
 
-        # 3. Fetch rank + current champion mastery + ranked match IDs for the OTHER 9 players
-        # (Skip self to save ~10 API calls for the other 9 players within Riot's 100 req / 2 min cap!)
-        targets = [p for p in raw_players if p.puuid and not p.is_self]
+        # 3. Fetch rank + current champion mastery + ranked match IDs for ALL 10 players (including self)
+        # Note: platform (na1) and regional (americas) each have separate 100 req / 2 min limits,
+        # and your own recent matches are quickly cached locally in SQLite.
+        targets = [p for p in raw_players if p.puuid]
         sem = asyncio.Semaphore(8)
 
         async def fetch_player_meta(player: RawPlayerInput) -> None:

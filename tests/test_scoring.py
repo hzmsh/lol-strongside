@@ -11,13 +11,38 @@ from app.cache import LocalCache
 from app.ddragon import DataDragon
 from app.mock_data import generate_demo_brief
 from app.scoring import (
+    RawPlayerInput,
     bayesian_wr,
     exp_time_weight,
     mastery_to_score,
+    score_player,
     score_to_tier,
     smooth_score,
 )
 from app.server import app
+
+
+def test_missing_data_defaults_to_neutral_b_not_c(tmp_path) -> None:
+    cache = LocalCache(tmp_path / "neutral.db")
+    dd = DataDragon(cache)
+    dd._loaded = True
+    player = RawPlayerInput(
+        puuid="self-empty",
+        riot_id="Fresh#NA1",
+        team_id=100,
+        is_ally=True,
+        is_self=True,
+        champion_id=254,
+        spell1_id=4,
+        spell2_id=11,
+        ranked_solo=None,
+        mastery=None,
+        match_ids=[],
+        matches=[],
+    )
+    scored = score_player(player, "JUNGLE", [], [], dd)
+    assert scored["scores"]["overall_grade"] == "B"
+    assert scored["mastery"]["is_first_time"] is False
 
 
 def test_score_to_tier_boundaries() -> None:
