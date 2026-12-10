@@ -121,6 +121,10 @@ class LocalCache:
             "db_size_kb": size_kb,
         }
 
+    def clear_accounts(self) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute("DELETE FROM accounts")
+
     def clear_matches(self) -> None:
         with self._lock, self._connect() as conn:
             conn.execute("DELETE FROM matches")

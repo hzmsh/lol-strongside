@@ -60,6 +60,9 @@ async def get_config() -> dict[str, Any]:
 
 @app.post("/api/config")
 async def update_config(payload: ConfigUpdatePayload) -> dict[str, Any]:
+    if payload.riot_api_key and payload.riot_api_key.strip():
+        # Riot encrypts PUUIDs per API key/product; clear cached account PUUIDs when key changes
+        cache.clear_accounts()
     cfg = save_config(
         riot_api_key=payload.riot_api_key,
         riot_game_name=payload.riot_game_name,

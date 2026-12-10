@@ -571,6 +571,7 @@
     let lastGameId = null;
     let cfgCache = null;
     let lastData = null;
+    let authFailCount = 0;
 
     const T = () => I18N[lang];
     const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -678,20 +679,25 @@
       }
     }
 
-    function syncAutoWatch() {
+    function syncAutoWatch(initialDelayMs = 0) {
       if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+      authFailCount = 0;
       const ready = cfgCache && cfgCache.has_api_key && cfgCache.riot_game_name && cfgCache.riot_tag_line;
       const shouldWatch = ready && isAutoScanEnabled();
       document.getElementById("watchDot").classList.toggle("on", Boolean(shouldWatch));
       updateEmptyState();
 
       if (shouldWatch) {
-        pollOnce();
+        if (initialDelayMs > 0) {
+          setTimeout(() => { if (watchTimer) pollOnce(); }, initialDelayMs);
+        } else {
+          pollOnce();
+        }
         watchTimer = setInterval(pollOnce, 12000);
       }
     }
 
-    async function loadConfig() {
+    async function loadConfig(initialDelayMs = 0) {
       const cfg = await (await fetch("/api/config")).json();
       cfgCache = cfg;
       role = cfg.default_role || "jungle";
@@ -703,7 +709,7 @@
       document.getElementById("inMatches").value = cfg.matches_per_player || 7;
       document.getElementById("inAutoScan").checked = isAutoScanEnabled();
       applyStaticText();
-      syncAutoWatch();
+      syncAutoWatch(initialDelayMs);
     }
 
     function updateRoleUI() {
@@ -740,7 +746,8 @@
         }),
       });
       if (res.ok) {
-        await loadConfig();
+        hideToast();
+        await loadConfig(2500);
         closeSettings();
         showToast(T().savedToast, "good");
       }
@@ -788,12 +795,21 @@
         const data = await res.json();
         if (!res.ok) {
           if (res.status === 401 || res.status === 403) {
-            showToast(T().keyExpiredToast, "error");
-            if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
-            document.getElementById("watchDot").classList.remove("on");
+            authFailCount += 1;
+            // Tolerate brief Riot key propagation delay after Regenerate; only halt after 3 consecutive failures
+            if (authFailCount >= 3) {
+              showToast(T().keyExpiredToast, "error");
+              if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+              document.getElementById("watchDot").classList.remove("on");
+            }
           }
           return;
         }
+        if (authFailCount > 0) {
+          authFailCount = 0;
+          hideToast();
+        }
+        document.getElementById("watchDot").classList.toggle("on", isAutoScanEnabled());
         if (data.in_game && data.game_id && data.game_id !== lastGameId) {
           lastGameId = data.game_id;
           await scanLive();
