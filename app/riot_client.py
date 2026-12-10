@@ -69,13 +69,26 @@ class DualWindowRateLimiter:
         return max(0, self.long_limit - len(self._long_calls))
 
 
+# Shared per-host rate limiters (Riot enforces 20/1s and 100/2min per routing value, e.g. na1 vs americas)
+_HOST_LIMITERS: dict[str, DualWindowRateLimiter] = {}
+
+
+def get_host_limiter(host_key: str) -> DualWindowRateLimiter:
+    key = host_key.lower()
+    if key not in _HOST_LIMITERS:
+        _HOST_LIMITERS[key] = DualWindowRateLimiter()
+    return _HOST_LIMITERS[key]
+
+
 class RiotAPIClient:
     """100% read-only official Riot Games API client (zero local client / Vanguard interaction)."""
 
     def __init__(self, config: AppConfig, cache: LocalCache) -> None:
         self.config = config
         self.cache = cache
-        self.limiter = DualWindowRateLimiter()
+        self.platform_limiter = get_host_limiter(config.riot_platform)
+        self.regional_limiter = get_host_limiter(config.regional_routing)
+        self.limiter = self.regional_limiter  # Match detail calls hit regional routing
         self.requests_made: int = 0
         self.cache_hits: int = 0
         self._client: httpx.AsyncClient | None = None
@@ -100,12 +113,20 @@ class RiotAPIClient:
     def regional_url(self) -> str:
         return f"https://{self.config.regional_routing}.api.riotgames.com"
 
-    async def _get(self, url: str, params: dict[str, Any] | None = None, allow_404: bool = False) -> Any:
+    async def _get(
+        self,
+        url: str,
+        params: dict[str, Any] | None = None,
+        allow_404: bool = False,
+        fail_fast_429: bool = False,
+    ) -> Any:
         if self._client is None:
             raise RuntimeError("RiotAPIClient must be used as an async context manager.")
 
+        limiter = self.platform_limiter if url.startswith(self.platform_url) else self.regional_limiter
+
         for attempt in range(3):
-            await self.limiter.acquire()
+            await limiter.acquire()
             self.requests_made += 1
             try:
                 resp = await self._client.get(url, params=params)
@@ -121,7 +142,9 @@ class RiotAPIClient:
                 return None
             if resp.status_code == 429:
                 retry_after = float(resp.headers.get("Retry-After", "2"))
-                await asyncio.sleep(min(retry_after + 0.2, 10.0))
+                if fail_fast_429 and retry_after > 3.0:
+                    return None
+                await asyncio.sleep(min(retry_after + 0.2, 6.0))
                 continue
             if resp.status_code in (401, 403):
                 raise RiotAPIError(
@@ -183,7 +206,7 @@ class RiotAPIClient:
             self.cache_hits += 1
             return cached
         url = f"{self.regional_url}/lol/match/v5/matches/{quote(match_id)}"
-        data = await self._get(url, allow_404=True)
+        data = await self._get(url, allow_404=True, fail_fast_429=True)
         if data is not None:
             self.cache.set_match(match_id, data)
         return data

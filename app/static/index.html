@@ -572,6 +572,7 @@
     let cfgCache = null;
     let lastData = null;
     let authFailCount = 0;
+    let isScanning = false;
 
     const T = () => I18N[lang];
     const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -772,24 +773,37 @@
     }
 
     async function scanLive() {
+      if (isScanning) return false;
+      isScanning = true;
       const btn = document.getElementById("btnManualScan");
+      const dot = document.getElementById("watchDot");
       btn.disabled = true; btn.textContent = T().scanning;
+      dot.textContent = T().scanning;
+      dot.classList.add("on");
       hideToast();
       try {
         const res = await fetch(`/api/scan?role=${role}`);
         const data = await res.json();
-        if (!res.ok) { showToast(data.detail || T().scanFail, "error"); return; }
+        if (!res.ok) { showToast(data.detail || T().scanFail, "error"); return false; }
         mode = "live";
         lastGameId = data.meta?.game_id || lastGameId;
         lastData = data;
         render(data);
         playChime();
+        return true;
+      } catch (e) {
+        showToast(T().scanFail, "error");
+        return false;
       } finally {
+        isScanning = false;
         btn.disabled = false; btn.textContent = T().manualScan;
+        dot.textContent = T().autoActive;
+        dot.classList.toggle("on", Boolean(watchTimer));
       }
     }
 
     async function pollOnce() {
+      if (isScanning) return;
       try {
         const res = await fetch("/api/watch/check");
         const data = await res.json();
@@ -811,8 +825,10 @@
         }
         document.getElementById("watchDot").classList.toggle("on", isAutoScanEnabled());
         if (data.in_game && data.game_id && data.game_id !== lastGameId) {
-          lastGameId = data.game_id;
-          await scanLive();
+          const ok = await scanLive();
+          if (ok) {
+            lastGameId = data.game_id;
+          }
         }
       } catch (e) {}
     }
