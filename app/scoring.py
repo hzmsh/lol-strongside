@@ -105,11 +105,19 @@ CHAMP_ROLE_PRIORS: dict[str, list[str]] = {
 }
 
 
+TIER_ORDER: dict[str, int] = {"C": 0, "B": 1, "A": 2, "S": 3}
+
+
+def max_tier(a: str, b: str) -> str:
+    """Returns the higher tier between two S/A/B/C grades."""
+    return a if TIER_ORDER.get(a, 1) >= TIER_ORDER.get(b, 1) else b
+
+
 def score_to_tier(score: float, *, allow_s: bool = True) -> str:
     """Maps a 0-100 continuous score into intuitive S / A / B / C tiers.
 
-    S: Absolute smurf / hard carry (>= 86, gated by smurf/dominance criteria when specified)
-    A: Good / reliable strong player (66 - 85.9)
+    S: Absolute smurf / hard carry (>= 86, or >= 70% WR override)
+    A: Good / reliable strong player (66 - 85.9, or >= 60% WR override)
     B: Normal / average (45 - 65.9)
     C: Bad / tilted / autofill liability (< 45)
     """
@@ -706,14 +714,24 @@ def score_player(
     )
     enemy_threat_score = clamp(enemy_threat_raw * (0.85 if (inferred_role == "UTILITY" and avg_dmg_share < 0.18) else 1.0))
 
-    # Strict S-tier qualification: prevents ordinary good games from inflating to S ("absolute smurf")
+    # Win-rate floor overrides based on practical LoL smurf thresholds:
+    # - >= 70% WR in recent ranked games (min 5 games) OR season (>= 15 games) -> guaranteed S
+    # - >= 60% WR in recent ranked games (min 5 games) OR season (>= 15 games) -> at least A
+    wr_tier_floor = "C"
+    if (n_recent >= 5 and raw_recent_wr >= 0.70) or (season_games >= 15 and raw_season_wr >= 0.70):
+        wr_tier_floor = "S"
+    elif (n_recent >= 5 and raw_recent_wr >= 0.60) or (season_games >= 15 and raw_season_wr >= 0.60):
+        wr_tier_floor = "A"
+
+    # Strict S-tier qualification for score-based S when WR override didn't already trigger
     smurf_qualified = (
-        (season_games >= 15 and raw_season_wr >= 0.59 and (avg_gpm_diff >= 40 or avg_dpm_diff >= 120))
+        wr_tier_floor == "S"
+        or (season_games >= 15 and raw_season_wr >= 0.59 and (avg_gpm_diff >= 40 or avg_dpm_diff >= 120))
         or (win_streak >= 4 and (avg_gpm_diff >= 50 or avg_dpm_diff >= 150))
         or (season_games >= 20 and raw_season_wr >= 0.63)
     )
-    ally_grade = score_to_tier(ally_assist_score, allow_s=smurf_qualified)
-    enemy_grade = score_to_tier(enemy_threat_score, allow_s=smurf_qualified)
+    ally_grade = max_tier(score_to_tier(ally_assist_score, allow_s=smurf_qualified), wr_tier_floor)
+    enemy_grade = max_tier(score_to_tier(enemy_threat_score, allow_s=smurf_qualified), wr_tier_floor)
     # Overall individual performance tier (role-fair, independent of support funnel discount)
     perf_composite = clamp(
         0.42 * lane_perf_score + 0.30 * wr_score + 0.16 * comfort_score + 0.12 * reliability_score
@@ -721,7 +739,7 @@ def score_player(
     if n_recent == 0 and season_games == 0 and not has_mastery_data:
         overall_grade = "B"
     else:
-        overall_grade = score_to_tier(perf_composite, allow_s=smurf_qualified)
+        overall_grade = max_tier(score_to_tier(perf_composite, allow_s=smurf_qualified), wr_tier_floor)
 
     # --- FINAL SCORE 3: Enemy Vulnerability (0-100, used inside Lane Gank Priority) ---
     # High deaths + low vision + tilt + autofill/first-time + no flash / immobile

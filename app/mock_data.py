@@ -208,7 +208,7 @@ async def generate_demo_brief(ddragon: DataDragon, viewer_role: str = "jungle") 
         ("ally_top", "BladeMaster#NA1", 100, True, self_role == "TOP", 58, 4, 12,
          {"tier": "EMERALD", "rank": "II", "leaguePoints": 64, "wins": 58, "losses": 44},
          {"championLevel": 14, "championPoints": 145000},
-         "TOP", [True, True, False, True, True, False, True], "strong", None, None),
+         "TOP", [True, True, False, True, False, True, False], "strong", None, None),
 
         ("ally_jg", "You#NA1", 100, True, self_role == "JUNGLE", 254, 4, 11,
          {"tier": "EMERALD", "rank": "II", "leaguePoints": 48, "wins": 49, "losses": 43},

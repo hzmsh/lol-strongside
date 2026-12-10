@@ -16,8 +16,8 @@ A lightweight, **100% Riot-API-compliant** pre-game tactical dashboard for **Jun
 
 | Tier | Meaning |
 | :---: | :--- |
-| **S** | **Absolute Smurf / Hard Carry** — High win rate + strong lane/damage gap + hot streak or OTP |
-| **A** | **Good** — Reliable strong performer with positive matchup metrics |
+| **S** | **Absolute Smurf / Hard Carry** — ≥ 70% win rate (recent ≥ 5 games or season ≥ 15 games), or dominant score |
+| **A** | **Good** — ≥ 60% win rate (recent or season), or reliable strong performer with positive matchup metrics |
 | **B** | **Normal** — Average performance for current elo |
 | **C** | **Bad** — Struggling, tilted, autofilled, or low-mastery liability |
 
