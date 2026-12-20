@@ -1388,6 +1388,25 @@ def build_tactical_brief(
 
     edge_diff = round(_team_edge(allies) - _team_edge(enemies), 2)
 
+    our_s = sum(1 for p in allies if p["scores"]["grade"] == "S")
+    enemy_s = sum(1 for p in enemies if p["scores"]["grade"] == "S")
+    our_a = sum(1 for p in allies if p["scores"]["grade"] == "A")
+    enemy_a = sum(1 for p in enemies if p["scores"]["grade"] == "A")
+    our_power = 2 * our_s + our_a
+    enemy_power = 2 * enemy_s + enemy_a
+    power_diff = our_power - enemy_power
+    diff_sign = f"+{power_diff}" if power_diff > 0 else str(power_diff)
+    power_tone = "good" if power_diff >= 2 else "danger" if power_diff <= -2 else "muted"
+
+    intel_bullets.insert(
+        0,
+        {
+            "label": "对局评分",
+            "tone": power_tone,
+            "text": f"我方 {our_power} - 敌方 {enemy_power} = {diff_sign}（2S+A：我 {our_s}S {our_a}A ｜ 敌 {enemy_s}S {enemy_a}A）",
+        },
+    )
+
     return {
         "meta": meta or {},
         "viewer_role": viewer_role,
@@ -1395,10 +1414,13 @@ def build_tactical_brief(
         "intel_bullets": intel_bullets,
         "match_edge": {
             "diff": edge_diff,
-            "our_s": sum(1 for p in allies if p["scores"]["grade"] == "S"),
-            "enemy_s": sum(1 for p in enemies if p["scores"]["grade"] == "S"),
-            "our_a": sum(1 for p in allies if p["scores"]["grade"] == "A"),
-            "enemy_a": sum(1 for p in enemies if p["scores"]["grade"] == "A"),
+            "our_power": our_power,
+            "enemy_power": enemy_power,
+            "power_diff": power_diff,
+            "our_s": our_s,
+            "enemy_s": enemy_s,
+            "our_a": our_a,
+            "enemy_a": enemy_a,
         },
         "top_allies_to_assist": top_allies,
         "top_enemies_to_block": top_enemies,

@@ -227,12 +227,19 @@ def test_demo_brief_identifies_correct_allies_enemies_duos_and_gank_plan(tmp_pat
     for other in [p for p in brief["enemies"] if p not in top_enemies]:
         assert tier_rank[other["scores"]["grade"]] <= top_enemy_min_tier
 
-    # Intel bullets should cover duos, enemy weak links, ally risks, and lane priority
+    # Intel bullets should include 2S+A overall score, duos, enemy weak links, ally risks, and lane priority
     labels = [b["label"] for b in brief["intel_bullets"]]
+    assert labels[0] == "对局评分"
     assert "双排开黑" in labels
     assert "敌方突破口" in labels
     assert "我方隐患" in labels
     assert "抓人顺位" in labels
+
+    # Verify exact 2S + A arithmetic in match_edge
+    me = brief["match_edge"]
+    assert me["our_power"] == 2 * me["our_s"] + me["our_a"]
+    assert me["enemy_power"] == 2 * me["enemy_s"] + me["enemy_a"]
+    assert me["power_diff"] == me["our_power"] - me["enemy_power"]
 
     # Duo detection should catch Enemy JG + Mid duo
     assert any("双排" in alert for alert in brief["duo_alerts"])

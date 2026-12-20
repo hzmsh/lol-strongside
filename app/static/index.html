@@ -513,7 +513,7 @@
         scanFail: "Scan failed.",
         demoMeta: "Demo",
         liveMeta: (m) => `${m.platform} · ${m.elapsed_sec}s · ${m.api_requests} API`,
-        lblDuos: "Duos", lblWeak: "Weak Links", lblRisk: "Ally Risks", lblGank: "Gank Order", lblRoam: "Roam Order",
+        lblScore: "2S+A Score", lblDuos: "Duos", lblWeak: "Weak Links", lblRisk: "Ally Risks", lblGank: "Gank Order", lblRoam: "Roam Order",
         noneDuos: "No premade duos detected",
         enemySide: "Enemy", allySide: "Ally",
         wr: (v) => `${v}% WR`, winS: (n) => `${n}W`, lossS: (n) => `${n}L`,
@@ -551,7 +551,7 @@
         scanFail: "扫描失败。",
         demoMeta: "演示模式",
         liveMeta: (m) => `${m.platform} · ${m.elapsed_sec}s · API ${m.api_requests}次`,
-        lblDuos: "双排开黑", lblWeak: "敌方突破口", lblRisk: "我方隐患", lblGank: "抓人顺位", lblRoam: "游走顺位",
+        lblScore: "2S+A 评分", lblDuos: "双排开黑", lblWeak: "敌方突破口", lblRisk: "我方隐患", lblGank: "抓人顺位", lblRoam: "游走顺位",
         noneDuos: "双方未检测到明显双排",
         enemySide: "敌方", allySide: "我方",
         wr: (v) => `${v}%胜`, winS: (n) => `${n}连胜`, lossS: (n) => `${n}连败`,
@@ -838,6 +838,21 @@
       const all = [...(data.allies || []), ...(data.enemies || [])];
       const byPuuid = Object.fromEntries(all.map((p) => [p.puuid, p]));
       const bullets = [];
+
+      // 0. Overall 2S + A Match Score: Our(score) - Enemy(score) = +/-diff
+      const aS = (data.allies || []).filter((p) => (p.scores.grade || p.scores.overall_grade) === "S").length;
+      const aA = (data.allies || []).filter((p) => (p.scores.grade || p.scores.overall_grade) === "A").length;
+      const eS = (data.enemies || []).filter((p) => (p.scores.grade || p.scores.overall_grade) === "S").length;
+      const eA = (data.enemies || []).filter((p) => (p.scores.grade || p.scores.overall_grade) === "A").length;
+      const ourP = 2 * aS + aA;
+      const enP = 2 * eS + eA;
+      const diff = ourP - enP;
+      const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+      const scoreTone = diff >= 2 ? "good" : diff <= -2 ? "danger" : "muted";
+      const scoreTxt = lang === "zh"
+        ? `我方 ${ourP} - 敌方 ${enP} = ${diffStr}（我 ${aS}S ${aA}A ｜ 敌 ${eS}S ${eA}A）`
+        : `Our ${ourP} - Enemy ${enP} = ${diffStr} (${aS}S ${aA}A vs ${eS}S ${eA}A)`;
+      bullets.push({ label: t.lblScore, tone: scoreTone, text: scoreTxt });
 
       // 1. Duos (both sides)
       const seen = new Set();
