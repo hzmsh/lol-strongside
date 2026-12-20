@@ -116,10 +116,10 @@ async def analyze_live_game(
                     player.mastery = mastery
                 if isinstance(match_ids, list):
                     if not match_ids:
-                        # Fallback to any recent Summoner's Rift queue if player has no Solo/Duo games yet
+                        # Ranked-only fallback: if player has 0 Solo/Duo games, check Ranked Flex (440) only — NEVER ARAM/Normal
                         try:
                             fallback_ids = await client.get_match_ids(
-                                player.puuid, queue=None, count=config.matches_per_player
+                                player.puuid, queue=440, count=config.matches_per_player
                             )
                             match_ids = fallback_ids
                         except Exception:

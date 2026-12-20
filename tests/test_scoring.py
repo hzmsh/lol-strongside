@@ -23,6 +23,16 @@ from app.scoring import (
 from app.server import app
 
 
+def test_excludes_aram_and_normal_matches() -> None:
+    _, matches = _build_series("qtest", "p_q", "MIDDLE", 103, [True, True, True], profile="carry")
+    matches[0]["info"]["queueId"] = 450  # ARAM -> must be ignored
+    matches[1]["info"]["queueId"] = 400  # Normal Draft -> must be ignored
+    matches[2]["info"]["queueId"] = 420  # Ranked Solo/Duo -> kept
+    perfs = extract_player_match_features("p_q", matches)
+    assert len(perfs) == 1
+    assert perfs[0].match_id == matches[2]["metadata"]["matchId"]
+
+
 def test_recent_winrate_smurf_overrides(tmp_path) -> None:
     cache = LocalCache(tmp_path / "wr.db")
     dd = DataDragon(cache)

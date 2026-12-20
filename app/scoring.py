@@ -222,17 +222,24 @@ def _normalize_role(raw_pos: str | None) -> str:
     return ""
 
 
+RANKED_QUEUE_IDS = {420, 440}  # 420 = Ranked Solo/Duo, 440 = Ranked Flex
+
+
 def extract_player_match_features(
     puuid: str,
     matches: list[dict[str, Any]],
     now_ms: float | None = None,
 ) -> list[MatchPerformance]:
-    """Extracts opponent-relative per-match performance records, skipping remakes (<5 min)."""
+    """Extracts opponent-relative per-match performance records (Ranked only, skipping remakes <5 min)."""
     now = now_ms if now_ms is not None else time.time() * 1000.0
     records: list[MatchPerformance] = []
 
     for match in matches:
         info = match.get("info", {})
+        queue_id = info.get("queueId")
+        if queue_id is not None and int(queue_id) not in RANKED_QUEUE_IDS:
+            # Strictly exclude ARAM (450), Normal Draft/Blind/Quickplay (400/430/490), Arena, URF, etc.
+            continue
         duration_sec = float(info.get("gameDuration", 0))
         if duration_sec < 300:
             # Skip remakes (< 5 min)
