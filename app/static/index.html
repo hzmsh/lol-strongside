@@ -850,8 +850,8 @@
       const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
       const scoreTone = diff >= 2 ? "good" : diff <= -2 ? "danger" : "muted";
       const scoreTxt = lang === "zh"
-        ? `我方 ${ourP} - 敌方 ${enP} = ${diffStr}（我 ${aS}S ${aA}A ｜ 敌 ${eS}S ${eA}A）`
-        : `Our ${ourP} - Enemy ${enP} = ${diffStr} (${aS}S ${aA}A vs ${eS}S ${eA}A)`;
+        ? `我方 ${ourP} - 敌方 ${enP} = ${diffStr}`
+        : `Our ${ourP} - Enemy ${enP} = ${diffStr}`;
       bullets.push({ label: t.lblScore, tone: scoreTone, text: scoreTxt });
 
       // 1. Duos (both sides)

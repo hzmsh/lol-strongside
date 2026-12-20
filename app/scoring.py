@@ -1403,7 +1403,7 @@ def build_tactical_brief(
         {
             "label": "对局评分",
             "tone": power_tone,
-            "text": f"我方 {our_power} - 敌方 {enemy_power} = {diff_sign}（2S+A：我 {our_s}S {our_a}A ｜ 敌 {enemy_s}S {enemy_a}A）",
+            "text": f"我方 {our_power} - 敌方 {enemy_power} = {diff_sign}",
         },
     )
 
