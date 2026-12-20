@@ -47,6 +47,30 @@ TIER_CN: dict[str, str] = {
     "UNRANKED": "未定级",
 }
 
+TIER_BASE_DIV: dict[str, int] = {
+    "IRON": 0,
+    "BRONZE": 4,
+    "SILVER": 8,
+    "GOLD": 12,
+    "PLATINUM": 16,
+    "EMERALD": 20,
+    "DIAMOND": 24,
+    "MASTER": 28,
+    "GRANDMASTER": 30,
+    "CHALLENGER": 32,
+}
+DIV_OFFSET: dict[str, int] = {"IV": 0, "III": 1, "II": 2, "I": 3}
+
+
+def rank_to_numeric(tier: str, division: str) -> int | None:
+    """Converts Ranked tier+division into a numeric ladder index (4 units = 1 full tier)."""
+    t = (tier or "").upper()
+    if t not in TIER_BASE_DIV:
+        return None
+    if t in ("MASTER", "GRANDMASTER", "CHALLENGER"):
+        return TIER_BASE_DIV[t]
+    return TIER_BASE_DIV[t] + DIV_OFFSET.get((division or "").upper(), 1)
+
 # Lightweight champion mobility & CC setup tags (keys match Data Dragon champion IDs).
 # Champions not listed fall back gracefully to Data Dragon class tags.
 HIGH_MOBILITY_CHAMPS = {
@@ -447,19 +471,53 @@ def infer_team_roles(
 
 
 def detect_duos(players: list[RawPlayerInput], min_shared_games: int = 2) -> dict[str, list[dict[str, Any]]]:
-    """Detects likely duo partners within the same team by intersecting recent Ranked Solo match IDs."""
+    """Detects likely duo partners within the same team and computes their shared W-L record."""
     duos: dict[str, list[dict[str, Any]]] = {p.puuid: [] for p in players}
     id_sets = {p.puuid: set(p.match_ids) for p in players}
+
+    # Index match outcomes by (match_id, puuid) -> win
+    outcome_map: dict[tuple[str, str], bool] = {}
+    for p in players:
+        for m in p.matches:
+            mid = str(m.get("metadata", {}).get("matchId", ""))
+            for mp in m.get("info", {}).get("participants", []):
+                if mp.get("puuid"):
+                    outcome_map[(mid, mp["puuid"])] = bool(mp.get("win", False))
 
     for i in range(len(players)):
         for j in range(i + 1, len(players)):
             a, b = players[i], players[j]
             if a.team_id != b.team_id:
                 continue
-            shared = len(id_sets[a.puuid] & id_sets[b.puuid])
+            shared_ids = id_sets[a.puuid] & id_sets[b.puuid]
+            shared = len(shared_ids)
             if shared >= min_shared_games:
-                duos[a.puuid].append({"puuid": b.puuid, "riot_id": b.riot_id, "shared_games": shared})
-                duos[b.puuid].append({"puuid": a.puuid, "riot_id": a.riot_id, "shared_games": shared})
+                shared_wins = 0
+                shared_known = 0
+                for mid in shared_ids:
+                    if (mid, a.puuid) in outcome_map:
+                        shared_known += 1
+                        if outcome_map[(mid, a.puuid)]:
+                            shared_wins += 1
+                shared_losses = shared_known - shared_wins
+                duos[a.puuid].append(
+                    {
+                        "puuid": b.puuid,
+                        "riot_id": b.riot_id,
+                        "shared_games": shared,
+                        "shared_wins": shared_wins,
+                        "shared_losses": shared_losses,
+                    }
+                )
+                duos[b.puuid].append(
+                    {
+                        "puuid": a.puuid,
+                        "riot_id": a.riot_id,
+                        "shared_games": shared,
+                        "shared_wins": shared_wins,
+                        "shared_losses": shared_losses,
+                    }
+                )
     return duos
 
 
@@ -710,12 +768,20 @@ def score_player(
     int_game_rate = (
         sum(1 for r in perfs if r.deaths >= 8) / n_recent if n_recent > 0 else 0.0
     )
+    # High-synergy duo bonus (e.g., premade duo winning >= 70% over >= 3 shared games)
+    duo_bonus = 0.0
+    for d in duo_partners:
+        dk = int(d.get("shared_wins", 0)) + int(d.get("shared_losses", 0))
+        if dk >= 3 and (int(d.get("shared_wins", 0)) / dk) >= 0.70:
+            duo_bonus = max(duo_bonus, 4.5)
+
     unified_raw = (
         0.35 * lane_perf_score
         + 0.30 * wr_score
         + 0.17 * comfort_score
         + 0.18 * reliability_score
         + 0.6 * smurf_bonus
+        + duo_bonus
         - max(0.0, (tilt_score - 55.0) * 0.28)
         - max(0.0, (int_game_rate - 0.25) * 18.0)
     )
@@ -907,6 +973,8 @@ def score_player(
             "tier": tier,
             "division": rank_div,
             "lp": lp,
+            "numeric": rank_to_numeric(tier, rank_div),
+            "is_mmr_smurf": False,
             "label": rank_label,
             "wins": season_wins,
             "losses": season_losses,
@@ -966,12 +1034,45 @@ def score_player(
     }
 
 
+def apply_lobby_mmr_smurf_check(all_scored: list[dict[str, Any]]) -> None:
+    """Detects hidden-MMR smurfs: visible rank >= 1 full tier (4 divisions) below lobby median with >= 60% WR."""
+    nums = sorted(
+        p["rank"]["numeric"]
+        for p in all_scored
+        if p.get("rank", {}).get("numeric") is not None
+    )
+    if len(nums) < 5:
+        return
+    median_rank = nums[len(nums) // 2]
+
+    for p in all_scored:
+        r_num = p.get("rank", {}).get("numeric")
+        if r_num is None:
+            continue
+        below_by = median_rank - r_num
+        season_g = int(p["rank"].get("games", 0))
+        season_wr = float(p["rank"].get("raw_wr", 50.0))
+        recent_g = int(p["recent"].get("games_analyzed", 0))
+        recent_wr = float(p["recent"].get("raw_wr", 50.0))
+
+        high_wr = (season_g >= 10 and season_wr >= 60.0) or (recent_g >= 5 and recent_wr >= 60.0)
+        if below_by >= 4 and high_wr:
+            p["rank"]["is_mmr_smurf"] = True
+            p["scores"]["overall"] = max(float(p["scores"]["overall"]), 88.0)
+            p["scores"]["grade"] = "S"
+            p["scores"]["ally_grade"] = "S"
+            p["scores"]["enemy_grade"] = "S"
+            p["scores"]["overall_grade"] = "S"
+            p["badges"].insert(0, {"label": "低段高匹(真炸鱼)", "tone": "gold"})
+
+
 def build_tactical_brief(
     all_scored: list[dict[str, Any]],
     viewer_role: str = "jungle",
     meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Builds the final 1-screen JG/Sup tactical report from all 10 scored players."""
+    apply_lobby_mmr_smurf_check(all_scored)
     allies = [p for p in all_scored if p["is_ally"]]
     enemies = [p for p in all_scored if not p["is_ally"]]
 
@@ -1176,9 +1277,12 @@ def build_tactical_brief(
             seen_pairs.add(pair)
             partner = next((x for x in all_scored if x["puuid"] == d["puuid"]), None)
             if partner:
-                pair_label = f"{p['role_cn']}({p['champion']['cn_name']}) + {partner['role_cn']}({partner['champion']['cn_name']})"
+                sw = int(d.get("shared_wins", 0))
+                sl = int(d.get("shared_losses", 0))
+                wl_str = f" {sw}W-{sl}L" if (sw + sl) > 0 else ""
+                pair_label = f"{p['role_cn']}({p['champion']['cn_name']}) + {partner['role_cn']}({partner['champion']['cn_name']}){wl_str}"
                 side = "己方" if p["is_ally"] else "敌方"
-                duo_alerts.append(f"{side}双排：{pair_label}（近8场同局 {d['shared_games']} 次）")
+                duo_alerts.append(f"{side}双排：{pair_label}（近10场同局 {d['shared_games']} 次）")
                 if p["is_ally"]:
                     ally_duos.append(pair_label)
                 else:
@@ -1273,11 +1377,29 @@ def build_tactical_brief(
                 }
             )
 
+    # Composite team-edge signal: 2*S + A - tilt(3+L) - 0.5*autofill
+    def _team_edge(team: list[dict[str, Any]]) -> float:
+        return sum(
+            (2.0 if p["scores"]["grade"] == "S" else 1.0 if p["scores"]["grade"] == "A" else 0.0)
+            - (1.0 if p["recent"]["loss_streak"] >= 3 else 0.0)
+            - (0.5 if p["mastery"]["is_autofill"] else 0.0)
+            for p in team
+        )
+
+    edge_diff = round(_team_edge(allies) - _team_edge(enemies), 2)
+
     return {
         "meta": meta or {},
         "viewer_role": viewer_role,
         "headline": headline,
         "intel_bullets": intel_bullets,
+        "match_edge": {
+            "diff": edge_diff,
+            "our_s": sum(1 for p in allies if p["scores"]["grade"] == "S"),
+            "enemy_s": sum(1 for p in enemies if p["scores"]["grade"] == "S"),
+            "our_a": sum(1 for p in allies if p["scores"]["grade"] == "A"),
+            "enemy_a": sum(1 for p in enemies if p["scores"]["grade"] == "A"),
+        },
         "top_allies_to_assist": top_allies,
         "top_enemies_to_block": top_enemies,
         "lane_plans": lane_plans,

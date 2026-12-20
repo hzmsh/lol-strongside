@@ -517,7 +517,7 @@
         noneDuos: "No premade duos detected",
         enemySide: "Enemy", allySide: "Ally",
         wr: (v) => `${v}% WR`, winS: (n) => `${n}W`, lossS: (n) => `${n}L`,
-        otp: "OTP", autofill: "Autofill", firstTime: "1st-time", duo: "Duo", noFlash: "No Flash", lowC: "C-tier",
+        otp: "OTP", autofill: "Autofill", firstTime: "1st-time", duo: "Duo", noFlash: "No Flash", lowC: "C-tier", mmrSmurf: "MMR Smurf",
         me: "Me", scoreTip: (s) => `Score: ${s}`,
         botLabel: (c, g) => `BOT ${c}(${g})`, roamPrefix: "Roam",
         roles: { TOP: "TOP", JUNGLE: "JG", MIDDLE: "MID", BOTTOM: "ADC", UTILITY: "SUP" },
@@ -555,7 +555,7 @@
         noneDuos: "双方未检测到明显双排",
         enemySide: "敌方", allySide: "我方",
         wr: (v) => `${v}%胜`, winS: (n) => `${n}连胜`, lossS: (n) => `${n}连败`,
-        otp: "绝活", autofill: "补位", firstTime: "练英雄", duo: "双排", noFlash: "无闪", lowC: "C级低迷",
+        otp: "绝活", autofill: "补位", firstTime: "练英雄", duo: "双排", noFlash: "无闪", lowC: "C级低迷", mmrSmurf: "低段高匹",
         me: "我", scoreTip: (s) => `内部评分：${s}`,
         botLabel: (c, g) => `下路AD ${c}(${g})`, roamPrefix: "游走",
         roles: { TOP: "上单", JUNGLE: "打野", MIDDLE: "中单", BOTTOM: "ADC", UTILITY: "辅助" },
@@ -849,7 +849,9 @@
           seen.add(key);
           const q = byPuuid[d.puuid];
           if (!q) continue;
-          const pair = `${roleName(p.role)}(${champName(p)}) + ${roleName(q.role)}(${champName(q)})`;
+          const sw = d.shared_wins || 0, sl = d.shared_losses || 0;
+          const wlTxt = (sw + sl) > 0 ? ` ${sw}W-${sl}L` : "";
+          const pair = `${roleName(p.role)}(${champName(p)}) + ${roleName(q.role)}(${champName(q)})${wlTxt}`;
           if (p.is_ally) allyDuos.push(pair); else enemyDuos.push(pair);
         }
       }
@@ -906,6 +908,7 @@
     function shortFacts(p) {
       const t = T();
       const parts = [];
+      if (p.rank.is_mmr_smurf) parts.push(`<b>${t.mmrSmurf}</b>`);
       if (p.rank.games >= 5) parts.push(`<b>${t.wr(Math.round(p.rank.raw_wr))}</b>`);
       if (p.recent.win_streak >= 3) parts.push(`<span class="hot">${t.winS(p.recent.win_streak)}</span>`);
       else if (p.recent.loss_streak >= 3) parts.push(`<span class="bad">${t.lossS(p.recent.loss_streak)}</span>`);

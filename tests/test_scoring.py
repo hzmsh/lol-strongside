@@ -12,7 +12,9 @@ from app.ddragon import DataDragon
 from app.mock_data import _build_series, generate_demo_brief
 from app.scoring import (
     RawPlayerInput,
+    apply_lobby_mmr_smurf_check,
     bayesian_wr,
+    detect_duos,
     exp_time_weight,
     extract_player_match_features,
     mastery_to_score,
@@ -21,6 +23,46 @@ from app.scoring import (
     smooth_score,
 )
 from app.server import app
+
+
+def test_mmr_smurf_detection_promotes_low_rank_high_wr_to_s(tmp_path) -> None:
+    cache = LocalCache(tmp_path / "mmr.db")
+    dd = DataDragon(cache)
+    dd._loaded = True
+    # 5 Emerald players + 1 Silver player with 65% WR in same lobby -> Silver player flagged MMR Smurf & promoted to S
+    players = []
+    for i in range(5):
+        p = RawPlayerInput(
+            puuid=f"em-{i}", riot_id=f"Em{i}#NA1", team_id=100, is_ally=True, is_self=False,
+            champion_id=58, spell1_id=4, spell2_id=12,
+            ranked_solo={"tier": "EMERALD", "rank": "II", "leaguePoints": 40, "wins": 50, "losses": 50},
+            mastery={"championLevel": 7, "championPoints": 30000},
+        )
+        players.append(score_player(p, "TOP", [], [], dd))
+    smurf_in = RawPlayerInput(
+        puuid="smurf-1", riot_id="LowRankSmurf#NA1", team_id=200, is_ally=False, is_self=False,
+        champion_id=134, spell1_id=4, spell2_id=14,
+        ranked_solo={"tier": "SILVER", "rank": "I", "leaguePoints": 75, "wins": 13, "losses": 7},
+        mastery={"championLevel": 5, "championPoints": 12000},
+    )
+    smurf_sc = score_player(smurf_in, "MIDDLE", [], [], dd)
+    players.append(smurf_sc)
+    apply_lobby_mmr_smurf_check(players)
+    assert smurf_sc["rank"]["is_mmr_smurf"] is True
+    assert smurf_sc["scores"]["grade"] == "S"
+
+
+def test_duo_shared_win_loss_tracking() -> None:
+    shared_ids = ["NA1_DUO_1", "NA1_DUO_2", "NA1_DUO_3"]
+    mids_a, matches_a = _build_series("da", "pa", "JUNGLE", 64, [True, True, False], profile="strong", shared_ids=shared_ids)
+    mids_b, matches_b = _build_series("db", "pb", "MIDDLE", 134, [True, True, False], profile="strong", shared_ids=shared_ids)
+    pa = RawPlayerInput("pa", "A#NA1", 200, False, False, 64, 4, 11, match_ids=mids_a, matches=matches_a)
+    pb = RawPlayerInput("pb", "B#NA1", 200, False, False, 134, 4, 14, match_ids=mids_b, matches=matches_b)
+    duos = detect_duos([pa, pb])
+    assert len(duos["pa"]) == 1
+    assert duos["pa"][0]["shared_games"] == 3
+    assert duos["pa"][0]["shared_wins"] == 2
+    assert duos["pa"][0]["shared_losses"] == 1
 
 
 def test_excludes_aram_and_normal_matches() -> None:

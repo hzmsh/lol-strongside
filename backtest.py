@@ -23,6 +23,7 @@ from app.scoring import (
     TIER_ORDER,
     RawPlayerInput,
     _normalize_role,
+    detect_duos,
     extract_player_match_features,
     score_player,
 )
@@ -127,34 +128,43 @@ async def run_backtest(limit_recent: int = 20, prior_window: int = 10, fetch_mis
             scored_enemy: list[dict[str, Any]] = []
             scored_with_actual: list[tuple[dict[str, Any], Any]] = []
             prior_counts: list[int] = []
+            raw_inputs: list[RawPlayerInput] = []
+            roles_map: dict[str, str] = {}
+            perfs_map: dict[str, list[Any]] = {}
+
             for p in parts:
                 puuid = p["puuid"]
                 # STRICT POINT-IN-TIME: only matches whose end timestamp < target game's creation timestamp!
                 prior_mids = [x[2] for x in by_puuid[puuid] if x[1] < t_g and x[2] != mid][:prior_window]
                 prior_counts.append(len(prior_mids))
                 prior_matches = [all_matches[pm] for pm in prior_mids]
-
-                raw_in = RawPlayerInput(
-                    puuid=puuid,
-                    riot_id=p.get("riotIdGameName", "Player"),
-                    team_id=p["teamId"],
-                    is_ally=(p["teamId"] == my_team),
-                    is_self=(puuid == my_puuid),
-                    champion_id=int(p["championId"]),
-                    spell1_id=int(p.get("summoner1Id", 4)),
-                    spell2_id=int(p.get("summoner2Id", 4)),
-                    ranked_solo=None,  # Zero future leakage: never use today's season W/L
-                    mastery=None,      # Zero future leakage: never use today's mastery points
-                    match_ids=prior_mids,
-                    matches=prior_matches,
+                raw_inputs.append(
+                    RawPlayerInput(
+                        puuid=puuid,
+                        riot_id=p.get("riotIdGameName", "Player"),
+                        team_id=p["teamId"],
+                        is_ally=(p["teamId"] == my_team),
+                        is_self=(puuid == my_puuid),
+                        champion_id=int(p["championId"]),
+                        spell1_id=int(p.get("summoner1Id", 4)),
+                        spell2_id=int(p.get("summoner2Id", 4)),
+                        ranked_solo=None,  # Zero future leakage: never use today's season W/L
+                        mastery=None,      # Zero future leakage: never use today's mastery points
+                        match_ids=prior_mids,
+                        matches=prior_matches,
+                    )
                 )
-                role = _normalize_role(p.get("teamPosition") or p.get("individualPosition")) or "MIDDLE"
-                perfs = extract_player_match_features(puuid, prior_matches, now_ms=t_g)
-                sc = score_player(raw_in, role, perfs, [], dd)
+                roles_map[puuid] = _normalize_role(p.get("teamPosition") or p.get("individualPosition")) or "MIDDLE"
+                perfs_map[puuid] = extract_player_match_features(puuid, prior_matches, now_ms=t_g)
+
+            duos_map = detect_duos(raw_inputs)
+            for raw_in in raw_inputs:
+                puuid = raw_in.puuid
+                sc = score_player(raw_in, roles_map[puuid], perfs_map[puuid], duos_map[puuid], dd)
                 actual_list = extract_player_match_features(puuid, [m], now_ms=t_g + 3_600_000)
                 if actual_list:
                     scored_with_actual.append((sc, actual_list[0]))
-                if p["teamId"] == my_team:
+                if raw_in.is_ally:
                     scored_ally.append(sc)
                 else:
                     scored_enemy.append(sc)
@@ -215,6 +225,10 @@ async def run_backtest(limit_recent: int = 20, prior_window: int = 10, fetch_mis
             e_deaths = sum(p["recent"]["avg_deaths_pm"] for p in scored_enemy) / 5.0
             a_tilt = sum(1 for p in scored_ally if p["recent"]["loss_streak"] >= 3)
             e_tilt = sum(1 for p in scored_enemy if p["recent"]["loss_streak"] >= 3)
+            a_fill = sum(1 for p in scored_ally if p["mastery"]["is_autofill"])
+            e_fill = sum(1 for p in scored_enemy if p["mastery"]["is_autofill"])
+            a_edge = 2.0 * a_tiers["S"] + 1.0 * a_tiers["A"] - 1.0 * a_tilt - 0.5 * a_fill
+            e_edge = 2.0 * e_tiers["S"] + 1.0 * e_tiers["A"] - 1.0 * e_tilt - 0.5 * e_fill
 
             # Also check strictly without self (4v4/4v5 teammate quality)
             a_str = "".join(sorted([p["scores"]["grade"] for p in scored_ally], key=lambda g: -TIER_ORDER[g]))
@@ -243,6 +257,7 @@ async def run_backtest(limit_recent: int = 20, prior_window: int = 10, fetch_mis
                     "e_deaths": e_deaths,
                     "a_tilt": a_tilt,
                     "e_tilt": e_tilt,
+                    "edge_diff": a_edge - e_edge,
                     "a_str": a_str,
                     "e_str": e_str,
                 }
@@ -269,6 +284,9 @@ async def run_backtest(limit_recent: int = 20, prior_window: int = 10, fetch_mis
         report("8. 仅看对位数据差均值 (Pure Lane Diff)", lambda r: None if abs(r["a_lane"] - r["e_lane"]) < 0.1 else (r["a_lane"] > r["e_lane"]))
         report("9. 仅看场均死亡率更低 (Low Deaths)", lambda r: None if abs(r["a_deaths"] - r["e_deaths"]) < 0.002 else (r["a_deaths"] < r["e_deaths"]))
         report("10. 红温3连败人数更少的一方赢", lambda r: None if r["a_tilt"] == r["e_tilt"] else (r["a_tilt"] < r["e_tilt"]))
+        report("11. 综合策略 (2S+A-红温-0.5补位 |差|>=0.5)", lambda r: None if abs(r["edge_diff"]) < 0.5 else (r["edge_diff"] > 0))
+        report("12. 综合策略-高置信度 (|差|>=2.5)", lambda r: None if abs(r["edge_diff"]) < 2.5 else (r["edge_diff"] > 0))
+        report("13. 综合策略-极高置信度 (|差|>=3.5)", lambda r: None if abs(r["edge_diff"]) < 3.5 else (r["edge_diff"] > 0))
 
         print("\n  --- 按赛前预测评级统计：该玩家在「本局」的实际表现（零泄露） ---")
         for g in ["S", "A", "B", "C"]:
