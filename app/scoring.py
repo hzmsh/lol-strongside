@@ -611,13 +611,21 @@ def score_player(
     kp_diff_s = smooth_score(avg_kp_diff, scale=0.14)
     deaths_diff_s = smooth_score(avg_deaths_diff, scale=0.09)
 
-    # Role-aware lane & carry performance
+    # Role-aware lane & game performance
+    is_tank_jg = inferred_role == "JUNGLE" and "Tank" in champ.tags and "Assassin" not in champ.tags
     if inferred_role == "UTILITY":
         lane_perf_score = (
             0.35 * vspm_diff_s
             + 0.30 * kp_diff_s
             + 0.20 * deaths_diff_s
             + 0.15 * dpm_diff_s
+        )
+    elif is_tank_jg:
+        lane_perf_score = (
+            0.34 * kp_diff_s
+            + 0.28 * deaths_diff_s
+            + 0.22 * vspm_diff_s
+            + 0.16 * gpm_diff_s
         )
     elif inferred_role == "JUNGLE":
         lane_perf_score = (
@@ -690,29 +698,17 @@ def score_player(
     if win_streak >= 3:
         smurf_bonus += 5.0
 
-    # --- FINAL SCORE 1: Ally Assist Priority (0-100) ---
-    ally_assist_raw = (
+    # --- UNIFIED PLAYER PERFORMANCE SCORE & GRADE (Single Source of Truth!) ---
+    # Every player has ONE consistent S/A/B/C grade across top cards and the 10-player table.
+    unified_raw = (
         0.34 * lane_perf_score
-        + 0.24 * wr_score
-        + 0.14 * reliability_score
-        + 0.16 * comfort_score
-        + 0.12 * carry_role_bonus
-        + 0.5 * smurf_bonus
-        - max(0.0, (tilt_score - 55.0) * 0.25)
+        + 0.32 * wr_score
+        + 0.17 * comfort_score
+        + 0.17 * reliability_score
+        + 0.6 * smurf_bonus
+        - max(0.0, (tilt_score - 55.0) * 0.28)
     )
-    ally_assist_score = clamp(ally_assist_raw * support_funnel_mult)
-
-    # --- FINAL SCORE 2: Enemy Teamfight Threat (0-100) ---
-    enemy_threat_raw = (
-        0.38 * combat_impact_score
-        + 0.24 * wr_score
-        + 0.18 * comfort_score
-        + 0.12 * gpm_diff_s
-        + 0.08 * carry_role_bonus
-        + smurf_bonus
-        - max(0.0, (tilt_score - 65.0) * 0.15)
-    )
-    enemy_threat_score = clamp(enemy_threat_raw * (0.85 if (inferred_role == "UTILITY" and avg_dmg_share < 0.18) else 1.0))
+    unified_score = clamp(unified_raw)
 
     # Win-rate floor overrides based on practical LoL smurf thresholds:
     # - >= 70% WR in recent ranked games (min 5 games) OR season (>= 15 games) -> guaranteed S
@@ -720,8 +716,10 @@ def score_player(
     wr_tier_floor = "C"
     if (n_recent >= 5 and raw_recent_wr >= 0.70) or (season_games >= 15 and raw_season_wr >= 0.70):
         wr_tier_floor = "S"
+        unified_score = max(unified_score, 87.0)
     elif (n_recent >= 5 and raw_recent_wr >= 0.60) or (season_games >= 15 and raw_season_wr >= 0.60):
         wr_tier_floor = "A"
+        unified_score = max(unified_score, 68.0)
 
     # Strict S-tier qualification for score-based S when WR override didn't already trigger
     smurf_qualified = (
@@ -730,16 +728,24 @@ def score_player(
         or (win_streak >= 4 and (avg_gpm_diff >= 50 or avg_dpm_diff >= 150))
         or (season_games >= 20 and raw_season_wr >= 0.63)
     )
-    ally_grade = max_tier(score_to_tier(ally_assist_score, allow_s=smurf_qualified), wr_tier_floor)
-    enemy_grade = max_tier(score_to_tier(enemy_threat_score, allow_s=smurf_qualified), wr_tier_floor)
-    # Overall individual performance tier (role-fair, independent of support funnel discount)
-    perf_composite = clamp(
-        0.42 * lane_perf_score + 0.30 * wr_score + 0.16 * comfort_score + 0.12 * reliability_score
-    )
+
     if n_recent == 0 and season_games == 0 and not has_mastery_data:
-        overall_grade = "B"
+        unified_grade = "B"
+        unified_score = 50.0
     else:
-        overall_grade = max_tier(score_to_tier(perf_composite, allow_s=smurf_qualified), wr_tier_floor)
+        unified_grade = max_tier(score_to_tier(unified_score, allow_s=smurf_qualified), wr_tier_floor)
+
+    # Secondary tie-breaker scores used only for ordering within the same grade & lane gank math
+    ally_assist_score = clamp(
+        (0.76 * unified_score + 0.14 * lane_perf_score + 0.10 * carry_role_bonus) * support_funnel_mult
+    )
+    enemy_threat_score = clamp(
+        (0.72 * unified_score + 0.20 * combat_impact_score + 0.08 * carry_role_bonus)
+        * (0.90 if (inferred_role == "UTILITY" and avg_dmg_share < 0.18) else 1.0)
+    )
+    ally_grade = unified_grade
+    enemy_grade = unified_grade
+    overall_grade = unified_grade
 
     # --- FINAL SCORE 3: Enemy Vulnerability (0-100, used inside Lane Gank Priority) ---
     # High deaths + low vision + tilt + autofill/first-time + no flash / immobile
@@ -886,6 +892,8 @@ def score_player(
         },
         "recent": {
             "games_analyzed": n_recent,
+            "wins": sum(1 for r in perfs if r.win),
+            "losses": sum(1 for r in perfs if not r.win),
             "raw_wr": round(raw_recent_wr * 100, 1),
             "kda_str": recent_kda_str,
             "kda_ratio": round(kda_ratio, 2),
@@ -898,10 +906,11 @@ def score_player(
             "avg_deaths_pm": round(avg_deaths_pm, 2),
             "avg_dmg_share_pct": round(avg_dmg_share * 100, 1),
             "avg_kp_pct": round(avg_kp * 100, 1),
-            "history_wl": ["W" if r.win else "L" for r in perfs[:7]],
+            "history_wl": ["W" if r.win else "L" for r in perfs[:10]],
         },
         "duo_partners": duo_partners,
         "scores": {
+            "overall": round(unified_score, 1),
             "ally_assist": round(ally_assist_score, 1),
             "enemy_threat": round(enemy_threat_score, 1),
             "vulnerability": round(vulnerability_score, 1),
@@ -909,6 +918,7 @@ def score_player(
             "comfort": round(comfort_score, 1),
             "lane_perf": round(lane_perf_score, 1),
             "combat_impact": round(combat_impact_score, 1),
+            "grade": unified_grade,
             "ally_grade": ally_grade,
             "enemy_grade": enemy_grade,
             "overall_grade": overall_grade,
@@ -935,13 +945,22 @@ def build_tactical_brief(
     allies.sort(key=lambda p: role_order.get(p["role"], 99))
     enemies.sort(key=lambda p: role_order.get(p["role"], 99))
 
-    # 1. Top 1-2 Allies to Assist (exclude self!)
+    # 1. Top 1-2 Allies to Assist (exclude self!):
+    # Strictly ordered by unified Tier (S > A > B > C) first, then carry/assist tie-breaker!
     ally_candidates = [p for p in allies if not p["is_self"]]
-    ally_candidates.sort(key=lambda p: p["scores"]["ally_assist"], reverse=True)
+    ally_candidates.sort(
+        key=lambda p: (TIER_ORDER.get(p["scores"]["grade"], 1), p["scores"]["ally_assist"]),
+        reverse=True,
+    )
     top_allies = ally_candidates[:2]
 
-    # 2. Top 1-2 Enemies to Block in Teamfights
-    enemy_ranked = sorted(enemies, key=lambda p: p["scores"]["enemy_threat"], reverse=True)
+    # 2. Top 1-2 Enemies to Block in Teamfights:
+    # Strictly ordered by unified Tier (S > A > B > C) first, then combat threat tie-breaker!
+    enemy_ranked = sorted(
+        enemies,
+        key=lambda p: (TIER_ORDER.get(p["scores"]["grade"], 1), p["scores"]["enemy_threat"]),
+        reverse=True,
+    )
     top_enemies = enemy_ranked[:2]
 
     # Lookup maps by role

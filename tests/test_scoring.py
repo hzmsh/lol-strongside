@@ -139,17 +139,30 @@ def test_demo_brief_identifies_correct_allies_enemies_duos_and_gank_plan(tmp_pat
     top_allies = brief["top_allies_to_assist"]
     assert len(top_allies) == 2
     assert top_allies[0]["display_name"] == "HyperJinx"
-    assert top_allies[0]["scores"]["ally_grade"] == "S"
+    assert top_allies[0]["scores"]["grade"] == "S"
     assert top_allies[1]["display_name"] == "BladeMaster"
-    assert top_allies[1]["scores"]["ally_grade"] == "A"
+    assert top_allies[1]["scores"]["grade"] == "A"
 
     # Top enemies to block should be Syndra (DarkSphere#NA1) and Lee Sin (KickGod#NA1)
     top_enemies = brief["top_enemies_to_block"]
     assert len(top_enemies) == 2
     assert top_enemies[0]["display_name"] == "DarkSphere"
-    assert top_enemies[0]["scores"]["enemy_grade"] == "S"
+    assert top_enemies[0]["scores"]["grade"] == "S"
     enemy_names = {p["display_name"] for p in top_enemies}
     assert "KickGod" in enemy_names
+
+    # Consistency invariant: EVERY player's top-card grade MUST equal their table grade!
+    for p in brief["allies"] + brief["enemies"]:
+        assert p["scores"]["grade"] == p["scores"]["ally_grade"] == p["scores"]["enemy_grade"] == p["scores"]["overall_grade"]
+
+    # Ordering invariant: top 2 must never be outranked in tier by someone excluded!
+    tier_rank = {"C": 0, "B": 1, "A": 2, "S": 3}
+    top_ally_min_tier = min(tier_rank[p["scores"]["grade"]] for p in top_allies)
+    for other in [p for p in brief["allies"] if not p["is_self"] and p not in top_allies]:
+        assert tier_rank[other["scores"]["grade"]] <= top_ally_min_tier
+    top_enemy_min_tier = min(tier_rank[p["scores"]["grade"]] for p in top_enemies)
+    for other in [p for p in brief["enemies"] if p not in top_enemies]:
+        assert tier_rank[other["scores"]["grade"]] <= top_enemy_min_tier
 
     # Intel bullets should cover duos, enemy weak links, ally risks, and lane priority
     labels = [b["label"] for b in brief["intel_bullets"]]

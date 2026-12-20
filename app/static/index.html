@@ -922,8 +922,8 @@
     }
 
     function renderPersonRow(p, isAlly) {
-      const grade = isAlly ? p.scores.ally_grade : p.scores.enemy_grade;
-      const raw = isAlly ? p.scores.ally_assist : p.scores.enemy_threat;
+      const grade = p.scores.grade || p.scores.overall_grade || (isAlly ? p.scores.ally_grade : p.scores.enemy_grade);
+      const raw = p.scores.overall ?? (isAlly ? p.scores.ally_assist : p.scores.enemy_threat);
       return `
         <div class="row">
           <div class="row-l">
@@ -942,14 +942,17 @@
       const g = Math.round(p.recent.avg_gpm_diff);
       const d = Math.round(p.recent.avg_dpm_diff);
       const wl = (p.recent.history_wl || []).slice(0, 5).join("");
-      const grade = p.scores.overall_grade || (isAlly ? p.scores.ally_grade : p.scores.enemy_grade);
-      const raw = isAlly ? p.scores.ally_assist : p.scores.enemy_threat;
+      const recSummary = p.recent.games_analyzed > 0
+        ? `${p.recent.wins ?? 0}W-${p.recent.losses ?? 0}L`
+        : "-";
+      const grade = p.scores.grade || p.scores.overall_grade || (isAlly ? p.scores.ally_grade : p.scores.enemy_grade);
+      const raw = p.scores.overall ?? (isAlly ? p.scores.ally_assist : p.scores.enemy_threat);
       return `
         <tr>
           <td>${tierBadge(grade, raw, true)}</td>
           <td><strong>${esc(champName(p))}</strong> <span style="color:var(--muted)">${esc(roleName(p.role))}</span>${p.is_self ? ` <span style="color:var(--gold);font-size:11px">(${esc(T().me)})</span>` : ""}</td>
           <td>${Math.round(p.rank.raw_wr)}%</td>
-          <td>${esc(wl || "-")}</td>
+          <td title="${esc(wl || "-")}">${esc(recSummary)}</td>
           <td><span class="${g>=0?"pos":"neg"}">${g>=0?"+":""}${g}</span> / <span class="${d>=0?"pos":"neg"}">${d>=0?"+":""}${d}</span></td>
         </tr>
       `;

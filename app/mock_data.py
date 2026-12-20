@@ -228,7 +228,7 @@ async def generate_demo_brief(ddragon: DataDragon, viewer_role: str = "jungle") 
         ("ally_sup", "You#NA1" if self_role == "UTILITY" else "HookCity#NA1", 100, True, self_role == "UTILITY", 111, 4, 14,
          {"tier": "EMERALD", "rank": "II", "leaguePoints": 55, "wins": 54, "losses": 47},
          {"championLevel": 12, "championPoints": 92000},
-         "UTILITY", [True, True, False, True, False, True, True], "support_good", None, None),
+         "UTILITY", [True, False, False, True, False, True, True], "support_good", None, None),
 
         # --- ENEMIES (Team 200) ---
         ("enemy_top", "NoxusTilt#NA1", 200, False, False, 122, 6, 14,  # Ghost + Ignite, NO FLASH!
