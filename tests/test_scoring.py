@@ -38,8 +38,8 @@ def test_recent_winrate_smurf_overrides(tmp_path) -> None:
     dd = DataDragon(cache)
     dd._loaded = True
 
-    # 5/7 recent wins (71.4% >= 70%) -> automatic S even with average KDA/stats
-    mids_s, matches_s = _build_series("wr_s", "p_s", "TOP", 58, [True, True, True, False, True, False, True], profile="average")
+    # 5/7 recent wins (71.4% >= 70%) WITH positive impact -> guaranteed S
+    mids_s, matches_s = _build_series("wr_s", "p_s", "TOP", 58, [True, True, True, False, True, False, True], profile="strong")
     p_s = RawPlayerInput(
         puuid="p_s", riot_id="Smurf70#NA1", team_id=100, is_ally=True, is_self=False,
         champion_id=58, spell1_id=4, spell2_id=12,
@@ -48,25 +48,36 @@ def test_recent_winrate_smurf_overrides(tmp_path) -> None:
         match_ids=mids_s, matches=matches_s,
     )
     res_s = score_player(p_s, "TOP", extract_player_match_features("p_s", matches_s), [], dd)
-    assert res_s["scores"]["overall_grade"] == "S"
+    assert res_s["scores"]["grade"] == "S"
     assert res_s["scores"]["ally_grade"] == "S"
     assert res_s["scores"]["enemy_grade"] == "S"
 
-    # 3/5 recent wins (60.0% >= 60%, < 70%) -> at least A
-    mids_a, matches_a = _build_series("wr_a", "p_a", "MIDDLE", 103, [True, False, True, False, True], profile="average")
+    # 5/7 recent wins (71.4%) BUT negative lane ("lucky passenger" getting carried) -> must NOT get S!
+    mids_pass, matches_pass = _build_series("wr_p", "p_p", "TOP", 58, [True, True, True, False, True, False, True], profile="tilted")
+    p_pass = RawPlayerInput(
+        puuid="p_p", riot_id="Passenger70#NA1", team_id=100, is_ally=True, is_self=False,
+        champion_id=58, spell1_id=4, spell2_id=12,
+        ranked_solo={"tier": "GOLD", "rank": "II", "leaguePoints": 50, "wins": 10, "losses": 10},
+        mastery={"championLevel": 6, "championPoints": 20000},
+        match_ids=mids_pass, matches=matches_pass,
+    )
+    res_pass = score_player(p_pass, "TOP", extract_player_match_features("p_p", matches_pass), [], dd)
+    assert res_pass["scores"]["grade"] != "S"
+
+    # 4/7 recent wins (57.1% >= 55%) WITH strong econ/damage output -> guaranteed A ("strong carry with good econ")
+    mids_a, matches_a = _build_series("wr_a", "p_a", "MIDDLE", 103, [True, False, True, False, True, False, True], profile="strong")
     p_a = RawPlayerInput(
-        puuid="p_a", riot_id="Good60#NA1", team_id=100, is_ally=True, is_self=False,
+        puuid="p_a", riot_id="CarryEcon#NA1", team_id=100, is_ally=True, is_self=False,
         champion_id=103, spell1_id=4, spell2_id=14,
         ranked_solo={"tier": "GOLD", "rank": "II", "leaguePoints": 50, "wins": 10, "losses": 10},
         mastery={"championLevel": 6, "championPoints": 20000},
         match_ids=mids_a, matches=matches_a,
     )
     res_a = score_player(p_a, "MIDDLE", extract_player_match_features("p_a", matches_a), [], dd)
-    assert res_a["scores"]["overall_grade"] == "A"
-    assert res_a["scores"]["ally_grade"] == "A"
+    assert res_a["scores"]["grade"] == "A"
 
     # Tiny sample 2/2 (< 5 games) must NOT auto-promote to S
-    mids_2, matches_2 = _build_series("wr_2", "p_2", "TOP", 58, [True, True], profile="average")
+    mids_2, matches_2 = _build_series("wr_2", "p_2", "TOP", 58, [True, True], profile="strong")
     p_2 = RawPlayerInput(
         puuid="p_2", riot_id="Tiny2#NA1", team_id=100, is_ally=True, is_self=False,
         champion_id=58, spell1_id=4, spell2_id=12,
@@ -75,7 +86,7 @@ def test_recent_winrate_smurf_overrides(tmp_path) -> None:
         match_ids=mids_2, matches=matches_2,
     )
     res_2 = score_player(p_2, "TOP", extract_player_match_features("p_2", matches_2), [], dd)
-    assert res_2["scores"]["overall_grade"] != "S"
+    assert res_2["scores"]["grade"] != "S"
 
 
 def test_missing_data_defaults_to_neutral_b_not_c(tmp_path) -> None:

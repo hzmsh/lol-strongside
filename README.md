@@ -16,10 +16,10 @@ A lightweight, **100% Riot-API-compliant** pre-game tactical dashboard for **Jun
 
 | Tier | Meaning |
 | :---: | :--- |
-| **S** | **Absolute Smurf / Hard Carry** — ≥ 70% win rate (recent ≥ 5 games or season ≥ 15 games), or dominant score |
-| **A** | **Good** — ≥ 60% win rate (recent or season), or reliable strong performer with positive matchup metrics |
+| **S** | **Def Smurf / Hard Carry** — ≥ 70% recent WR (≥ 5g) or ≥ 65% season WR (≥ 20g) **with positive econ/damage impact** (filters out carried passengers) |
+| **A** | **Strong Carry** — ≥ 60% WR with positive lane impact, or ≥ 55% WR with strong gold/damage advantage (can carry if fed) |
 | **B** | **Normal** — Average performance for current elo |
-| **C** | **Bad** — Struggling, tilted, autofilled, or low-mastery liability |
+| **C** | **Bad** — Struggling, tilted, autofilled, or high-death liability |
 
 *Under the hood:* Within-match lane-opponent differentials (gold/dmg/CS/vision/deaths vs. direct opponent), Empirical Bayes win-rate shrinkage, exponential time decay (36h half-life), and champion/role mastery scoring.
 

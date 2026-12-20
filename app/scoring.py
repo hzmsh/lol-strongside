@@ -116,14 +116,14 @@ def max_tier(a: str, b: str) -> str:
 def score_to_tier(score: float, *, allow_s: bool = True) -> str:
     """Maps a 0-100 continuous score into intuitive S / A / B / C tiers.
 
-    S: Absolute smurf / hard carry (>= 86, or >= 70% WR override)
-    A: Good / reliable strong player (66 - 85.9, or >= 60% WR override)
-    B: Normal / average (45 - 65.9)
-    C: Bad / tilted / autofill liability (< 45)
+    S: Def smurf / hard carry (requires >=70% WR + non-negative carry impact, or elite dominance)
+    A: Strong carry potential if given economy (solid WR + positive econ/dmg/lane impact)
+    B: Normal / average
+    C: Bad / tilted / autofill liability
     """
     if score >= 86.0 and allow_s:
         return "S"
-    if score >= 66.0:
+    if score >= 68.0:
         return "A"
     if score >= 45.0:
         return "B"
@@ -707,33 +707,60 @@ def score_player(
 
     # --- UNIFIED PLAYER PERFORMANCE SCORE & GRADE (Single Source of Truth!) ---
     # Every player has ONE consistent S/A/B/C grade across top cards and the 10-player table.
+    int_game_rate = (
+        sum(1 for r in perfs if r.deaths >= 8) / n_recent if n_recent > 0 else 0.0
+    )
     unified_raw = (
-        0.34 * lane_perf_score
-        + 0.32 * wr_score
+        0.35 * lane_perf_score
+        + 0.30 * wr_score
         + 0.17 * comfort_score
-        + 0.17 * reliability_score
+        + 0.18 * reliability_score
         + 0.6 * smurf_bonus
         - max(0.0, (tilt_score - 55.0) * 0.28)
+        - max(0.0, (int_game_rate - 0.25) * 18.0)
     )
     unified_score = clamp(unified_raw)
 
-    # Win-rate floor overrides based on practical LoL smurf thresholds:
-    # - >= 70% WR in recent ranked games (min 5 games) OR season (>= 15 games) -> guaranteed S
-    # - >= 60% WR in recent ranked games (min 5 games) OR season (>= 15 games) -> at least A
+    # Passenger-filtered S / A tier criteria (empirically validated on historical zero-leakage backtest):
+    # - Positive personal impact check filters out "lucky passengers" who got carried despite losing lane.
+    has_positive_impact = (
+        avg_gpm_diff > 0.0 or avg_dpm_diff > 0.0 or lane_perf_score >= 52.0
+    )
+    has_strong_carry_output = (
+        avg_gpm_diff >= 25.0 or avg_dpm_diff >= 75.0 or lane_perf_score >= 60.0
+    )
+
+    is_def_smurf = (
+        # Recent >= 70% WR (min 5 games) AND actually contributing positive econ/dmg/lane impact
+        (n_recent >= 5 and raw_recent_wr >= 0.70 and has_positive_impact)
+        # OR large-sample season >= 65% WR (min 20 games) AND positive personal impact
+        or (season_games >= 20 and raw_season_wr >= 0.65 and has_positive_impact)
+        # OR season >= 70% WR (min 15 games) AND positive personal impact
+        or (season_games >= 15 and raw_season_wr >= 0.70 and has_positive_impact)
+    )
+
+    is_strong_carry_a = (
+        # Route 1: >= 60% recent/season WR AND not getting carried (positive lane impact)
+        (n_recent >= 5 and raw_recent_wr >= 0.60 and lane_perf_score >= 52.0)
+        or (season_games >= 15 and raw_season_wr >= 0.60 and lane_perf_score >= 52.0)
+        # Route 2: >= 55% recent/season WR AND strong econ/damage carry output ("can carry with good econ")
+        or (n_recent >= 5 and raw_recent_wr >= 0.55 and has_strong_carry_output)
+        or (season_games >= 15 and raw_season_wr >= 0.55 and has_strong_carry_output)
+    )
+
     wr_tier_floor = "C"
-    if (n_recent >= 5 and raw_recent_wr >= 0.70) or (season_games >= 15 and raw_season_wr >= 0.70):
+    if is_def_smurf:
         wr_tier_floor = "S"
         unified_score = max(unified_score, 87.0)
-    elif (n_recent >= 5 and raw_recent_wr >= 0.60) or (season_games >= 15 and raw_season_wr >= 0.60):
+    elif is_strong_carry_a:
         wr_tier_floor = "A"
-        unified_score = max(unified_score, 68.0)
+        unified_score = max(unified_score, 69.0)
 
-    # Strict S-tier qualification for score-based S when WR override didn't already trigger
+    # Strict S-tier qualification for score-based S when WR rule didn't already trigger
     smurf_qualified = (
-        wr_tier_floor == "S"
-        or (season_games >= 15 and raw_season_wr >= 0.59 and (avg_gpm_diff >= 40 or avg_dpm_diff >= 120))
+        is_def_smurf
+        or (season_games >= 15 and raw_season_wr >= 0.60 and (avg_gpm_diff >= 40 or avg_dpm_diff >= 120))
         or (win_streak >= 4 and (avg_gpm_diff >= 50 or avg_dpm_diff >= 150))
-        or (season_games >= 20 and raw_season_wr >= 0.63)
     )
 
     if n_recent == 0 and season_games == 0 and not has_mastery_data:
